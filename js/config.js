@@ -23,7 +23,7 @@ export const CONFIG = {
    *    Deploy Apps Script (apps-script/Code.gs) sebagai Web App
    *    akses "Anyone", lalu tempel URL /exec di sini.
    * ------------------------------------------------------------------ */
-  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbz3F4kTsOE3YA5pPza87M0yEKhJkiVh7tF25ZBQeil8esR0e_FCVQE1WUFqox8ne3LDFA/exec',
+  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycby56RgDEyKNd9C1Cj74svX5gVVHutgj81Kd3lFLj7am00V5Zesd6UadkqhiLtWtOcWp/exec',
 
   /* ------------------------------------------------------------------
    * 3) IDENTITAS PLATFORM
