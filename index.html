@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SIREK - Sistem Rekrutmen SDM Kesehatan Dinas Kesehatan Kabupaten Kutai Kartanegara" />
+  <title>Masuk - SIREK | Dinas Kesehatan Kutai Kartanegara</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/theme.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23119a97' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-4l-3 9L9 3l-3 9H2'/%3E%3C/svg%3E" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-side">
+      <div class="flex gap-12">
+        <div class="brand-logo" style="width:48px;height:48px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">SIREK</div>
+          <div class="brand-sub">Sistem Rekrutmen SDM Kesehatan</div>
+        </div>
+      </div>
+      <div>
+        <h1>Rekrutmen Tenaga Kesehatan<br />Kabupaten Kutai Kartanegara</h1>
+        <p class="lead">Platform resmi pendaftaran dan seleksi SDM Kesehatan: dari pengajuan lamaran, verifikasi berkas, CBT, tes keterampilan, wawancara, tes kesehatan, hingga pengumuman hasil akhir &mdash; secara digital, transparan, dan teraudit.</p>
+        <div class="auth-feats">
+          <div class="auth-feat"><div class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div><div class="f-title">Seleksi Berjenjang</div><div class="f-desc">Administrasi, CBT, Skill, Wawancara, dan Tes Kesehatan terintegrasi satu sistem.</div></div></div>
+          <div class="auth-feat"><div class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+            <div><div class="f-title">Aman &amp; Terlindungi</div><div class="f-desc">Data pelamar dilindungi Row Level Security dan audit log setiap aktivitas.</div></div></div>
+          <div class="auth-feat"><div class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+            <div><div class="f-title">CBT Online Bertimer</div><div class="f-desc">Soal diacak, jawaban tersimpan otomatis, nilai dihitung otomatis di server.</div></div></div>
+        </div>
+      </div>
+      <div class="auth-copy">Dinas Kesehatan Kabupaten Kutai Kartanegara &bull; Platform Rekrutmen SDM Kesehatan Resmi</div>
+    </div>
+
+    <div class="auth-panel-wrap">
+      <div class="auth-panel">
+        <div class="brand">
+          <div class="brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px;height:24px"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+          <div>
+            <div class="brand-name" style="font-size:18px">SIREK</div>
+            <div class="brand-sub">Dinkes Kutai Kartanegara</div>
+          </div>
+        </div>
+        <div id="setup-warning"></div>
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="tab-login">Masuk</button>
+          <button class="auth-tab" id="tab-register">Daftar Akun</button>
+        </div>
+
+        <form id="form-login" novalidate>
+          <h2>Selamat Datang</h2>
+          <div class="auth-note">Masuk untuk melanjutkan proses rekrutmen Anda.</div>
+          <div class="col gap-12">
+            <div class="field">
+              <label>Email <span class="req">*</span></label>
+              <input type="email" name="email" placeholder="nama@email.com" autocomplete="email" required />
+            </div>
+            <div class="field">
+              <label>Password <span class="req">*</span></label>
+              <input type="password" name="password" placeholder="Password Anda" autocomplete="current-password" required />
+            </div>
+            <div id="login-error"></div>
+            <button class="btn btn-primary btn-lg btn-block" id="btn-login" type="submit">Masuk</button>
+            <a href="#" id="forgot-link" class="small text-center">Lupa password?</a>
+          </div>
+        </form>
+
+        <form id="form-register" class="hidden" novalidate>
+          <h2>Daftar Akun Pelamar</h2>
+          <div class="auth-note">Gunakan email aktif &mdash; semua pemberitahuan dikirim ke email ini.</div>
+          <div class="col gap-12">
+            <div class="field">
+              <label>Nama Lengkap <span class="req">*</span></label>
+              <input type="text" name="full_name" placeholder="Sesuai KTP/Ijazah" required />
+            </div>
+            <div class="field">
+              <label>Email <span class="req">*</span></label>
+              <input type="email" name="email" placeholder="nama@email.com" autocomplete="email" required />
+            </div>
+            <div class="field">
+              <label>Nomor HP <span class="req">*</span></label>
+              <input type="tel" name="phone" placeholder="08xxxxxxxxxx" required />
+            </div>
+            <div class="field">
+              <label>Password <span class="req">*</span></label>
+              <input type="password" name="password" placeholder="Minimal 8 karakter" autocomplete="new-password" required />
+            </div>
+            <div class="field">
+              <label>Ulangi Password <span class="req">*</span></label>
+              <input type="password" name="password2" placeholder="Ketik ulang password" autocomplete="new-password" required />
+            </div>
+            <div id="register-error"></div>
+            <button class="btn btn-teal btn-lg btn-block" id="btn-register" type="submit">Daftar Sekarang</button>
+          </div>
+        </form>
+
+        <div class="auth-foot">Jika kendala akses, hubungi panitia Dinas Kesehatan Kutai Kartanegara.</div>
+      </div>
+    </div>
+  </div>
+  <div id="toast-root"></div>
+  <script type="module" src="./js/login.js"></script>
+</body>
+</html>

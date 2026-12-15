@@ -1,0 +1,54 @@
+/* ============================================================
+   SIREK - Halaman khusus (hasil akhir, detail verifikasi, dsb)
+   ============================================================ */
+
+/* hasil akhir pelamar */
+.final-hero { text-align: center; padding: 34px 20px; border-radius: 16px; border: 2px solid; }
+.final-hero.passed { background: var(--green-bg); border-color: var(--green-border); }
+.final-hero.failed { background: var(--red-bg); border-color: var(--red-border); }
+.final-hero .fh-title { font-size: 24px; font-weight: 800; }
+.final-hero.passed .fh-title { color: var(--green); }
+.final-hero.failed .fh-title { color: var(--red); }
+.final-hero .fh-icon { font-size: 0; margin-bottom: 8px; }
+.final-hero .fh-icon svg { width: 54px; height: 54px; }
+
+/* lembar penilaian (penguji/pewawancara) */
+.score-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+.score-row:last-child { border-bottom: 0; }
+.score-row .sr-label { flex: 1; font-weight: 600; font-size: 13px; }
+.score-row .sr-max { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.score-row input[type="number"] { width: 84px; text-align: center; }
+.score-total { display: flex; justify-content: space-between; align-items: center; background: var(--teal-50); border: 1px solid var(--tealS-border); border-radius: 10px; padding: 12px 16px; margin-top: 12px; }
+.score-total .st-val { font-size: 20px; font-weight: 800; color: var(--teal-700); }
+
+/* participant row detail drawer */
+.drawer-overlay { position: fixed; inset: 0; background: rgba(8,26,51,.45); z-index: 85; display: none; }
+.drawer-overlay.open { display: block; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 94vw); z-index: 86;
+  background: var(--surface); box-shadow: var(--shadow-lg);
+  transform: translateX(105%); transition: transform .22s ease;
+  display: flex; flex-direction: column;
+}
+.drawer.open { transform: translateX(0); }
+.drawer-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.drawer-body { padding: 18px 20px; overflow-y: auto; flex: 1; }
+
+/* bank soal editor */
+.option-edit-row { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.option-edit-row input[type="text"] { flex: 1; }
+.option-edit-row .radio-mark {
+  width: 34px; height: 34px; border-radius: 9px; border: 1.5px solid var(--border-strong);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  color: var(--muted); flex: none; background: var(--surface);
+}
+.option-edit-row .radio-mark.is-correct { background: var(--green); border-color: var(--green); color: #fff; }
+
+/* mini chart container */
+.chart-card .card-body { padding-top: 12px; }
+.hbar-list { display: flex; flex-direction: column; gap: 10px; }
+.hbar-row { display: grid; grid-template-columns: minmax(90px, 170px) 1fr 44px; gap: 10px; align-items: center; font-size: 12.5px; }
+.hbar-row .hb-label { font-weight: 700; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hbar-row .hb-track { height: 14px; background: var(--gray-bg); border-radius: 999px; overflow: hidden; }
+.hbar-row .hb-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--teal-500), var(--teal-600)); }
+.hbar-row .hb-val { font-weight: 800; color: var(--navy-800); text-align: right; }

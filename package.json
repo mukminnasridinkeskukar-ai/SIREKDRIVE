@@ -1,0 +1,7 @@
+{
+  "name": "sirek-platform",
+  "version": "1.0.0",
+  "description": "SIREK - Sistem Rekrutmen SDM Kesehatan Kabupaten Kutai Kartanegara",
+  "type": "module",
+  "private": true
+}
