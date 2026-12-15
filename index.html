@@ -77,30 +77,23 @@
 
         <form id="form-register" class="hidden" novalidate>
           <h2>Daftar Akun Pelamar</h2>
-          <div class="auth-note">Gunakan email aktif &mdash; semua pemberitahuan dikirim ke email ini.</div>
+          <div class="auth-note">Gunakan email aktif sebagai username. <b>Tanpa verifikasi email</b> &mdash; akun langsung aktif setelah mendaftar.</div>
           <div class="col gap-12">
             <div class="field">
-              <label>Nama Lengkap <span class="req">*</span></label>
-              <input type="text" name="full_name" placeholder="Sesuai KTP/Ijazah" required />
-            </div>
-            <div class="field">
-              <label>Email <span class="req">*</span></label>
+              <label>Email (Username) <span class="req">*</span></label>
               <input type="email" name="email" placeholder="nama@email.com" autocomplete="email" required />
-            </div>
-            <div class="field">
-              <label>Nomor HP <span class="req">*</span></label>
-              <input type="tel" name="phone" placeholder="08xxxxxxxxxx" required />
             </div>
             <div class="field">
               <label>Password <span class="req">*</span></label>
               <input type="password" name="password" placeholder="Minimal 8 karakter" autocomplete="new-password" required />
+              <div class="help">Minimal 8 karakter, gabungkan huruf dan angka agar kuat.</div>
             </div>
             <div class="field">
               <label>Ulangi Password <span class="req">*</span></label>
               <input type="password" name="password2" placeholder="Ketik ulang password" autocomplete="new-password" required />
             </div>
             <div id="register-error"></div>
-            <button class="btn btn-teal btn-lg btn-block" id="btn-register" type="submit">Daftar Sekarang</button>
+            <button class="btn btn-teal btn-lg btn-block" id="btn-register" type="submit">Daftar &amp; Masuk</button>
           </div>
         </form>
 

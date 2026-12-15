@@ -85,22 +85,18 @@ $('#form-login').onsubmit = async (e) => {
   }
 };
 
-/* ---------- register ---------- */
+/* ---------- register (tanpa verifikasi email, langsung masuk) ---------- */
 $('#form-register').onsubmit = async (e) => {
   e.preventDefault();
   if (!isConfigured()) return;
   clearErr('#register-error');
   const data = {
-    full_name: $('#form-register [name="full_name"]').value.trim(),
     email: $('#form-register [name="email"]').value.trim(),
-    phone: $('#form-register [name="phone"]').value.trim(),
     password: $('#form-register [name="password"]').value,
     password2: $('#form-register [name="password2"]').value
   };
   const v = validate(data, {
-    full_name: [rules.required],
     email: [rules.required, rules.email],
-    phone: [rules.required, rules.phone],
     password: [rules.required, rules.password]
   });
   if (!v.ok) { showErr('#register-error', Object.values(v.errors)[0]); return; }
@@ -108,17 +104,10 @@ $('#form-register').onsubmit = async (e) => {
   const btn = $('#btn-register');
   btnLoading(btn, true);
   try {
-    const out = await register(data.email, data.password, data.full_name, data.phone);
-    if (out?.user && !out.session) {
-      toast('Akun dibuat. Silakan cek email untuk verifikasi, lalu masuk.', 'success', 6000);
-      switchTab('login');
-      $('#form-login [name="email"]').value = data.email;
-      btnLoading(btn, false);
-    } else {
-      toast('Akun berhasil dibuat.', 'success');
-      await login(data.email, data.password);
-      window.location.href = './app.html';
-    }
+    await register(data.email, data.password);   // akun langsung aktif
+    await login(data.email, data.password);      // langsung masuk tanpa verifikasi email
+    toast('Pendaftaran berhasil. Selamat datang di SIREK!', 'success');
+    window.location.replace('./app.html');       // otomatis diarahkan ke dashboard
   } catch (err) {
     showErr('#register-error', err.message);
     btnLoading(btn, false);

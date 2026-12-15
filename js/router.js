@@ -33,6 +33,9 @@ import * as TeamResults from './pages/team/results.js';
 import * as TeamExports from './pages/team/exports.js';
 import * as TeamLogs from './pages/team/logs.js';
 import * as TeamSettings from './pages/team/settings.js';
+import * as TeamUsers from './pages/team/users.js';
+
+import { openChangePasswordModal } from './password.js';
 
 import * as ExaminerDashboard from './pages/examiner/dashboard.js';
 import * as ExaminerScoring from './pages/examiner/scoring.js';
@@ -40,45 +43,47 @@ import * as InterviewerDashboard from './pages/interviewer/dashboard.js';
 import * as InterviewerScoring from './pages/interviewer/scoring.js';
 
 /* ---------- definisi rute ---------- */
+// SUPERADMIN memiliki akses penuh: seluruh rute tim, pelamar, penguji, pewawancara.
 export const ROUTES = {
-  // Pelamar
-  '/dashboard': { roles: ['applicant', 'team', 'examiner', 'interviewer'], title: 'Dashboard', icon: 'dashboard',
+  // Pelamar (+ superadmin)
+  '/dashboard': { roles: ['applicant', 'team', 'examiner', 'interviewer', 'superadmin'], title: 'Dashboard', icon: 'dashboard',
     render: (v, ctx) => {
       if (ctx.role === 'applicant') return ApplicantDashboard.render(v, ctx);
-      if (ctx.role === 'team') return TeamDashboard.render(v, ctx);
+      if (ctx.role === 'team' || ctx.role === 'superadmin') return TeamDashboard.render(v, ctx);
       if (ctx.role === 'examiner') return ExaminerDashboard.render(v, ctx);
       return InterviewerDashboard.render(v, ctx);
     } },
-  '/pengumuman': { roles: ['applicant'], title: 'Pengumuman', icon: 'bell', render: ApplicantAnnouncements.render },
-  '/petunjuk': { roles: ['applicant'], title: 'Petunjuk Penggunaan', icon: 'book', render: ApplicantGuide.render },
-  '/formasi': { roles: ['applicant'], title: 'Formasi & Lowongan', icon: 'briefcase', render: ApplicantFormations.render },
-  '/biodata': { roles: ['applicant'], title: 'Biodata', icon: 'user', render: ApplicantBiodata.render },
-  '/dokumen': { roles: ['applicant'], title: 'Dokumen Persyaratan', icon: 'file', render: ApplicantDocuments.render },
-  '/cbt': { roles: ['applicant'], title: 'Tes CBT', icon: 'monitor', render: ApplicantCBT.render },
-  '/skill': { roles: ['applicant'], title: 'Tes Keterampilan', icon: 'activity', render: ApplicantSkill.render },
-  '/wawancara': { roles: ['applicant'], title: 'Tes Wawancara', icon: 'users', render: ApplicantInterview.render },
-  '/kesehatan': { roles: ['applicant'], title: 'Tes Kesehatan', icon: 'heart', render: ApplicantMedical.render },
-  '/hasil-seleksi': { roles: ['applicant'], title: 'Hasil Seleksi', icon: 'chart', render: ApplicantResults.render },
-  '/hasil-akhir': { roles: ['applicant'], title: 'Hasil Akhir', icon: 'award', render: ApplicantFinal.render },
+  '/pengumuman': { roles: ['applicant', 'superadmin'], title: 'Pengumuman', icon: 'bell', render: ApplicantAnnouncements.render },
+  '/petunjuk': { roles: ['applicant', 'superadmin'], title: 'Petunjuk Penggunaan', icon: 'book', render: ApplicantGuide.render },
+  '/formasi': { roles: ['applicant', 'superadmin'], title: 'Formasi & Lowongan', icon: 'briefcase', render: ApplicantFormations.render },
+  '/biodata': { roles: ['applicant', 'superadmin'], title: 'Biodata', icon: 'user', render: ApplicantBiodata.render },
+  '/dokumen': { roles: ['applicant', 'superadmin'], title: 'Dokumen Persyaratan', icon: 'file', render: ApplicantDocuments.render },
+  '/cbt': { roles: ['applicant', 'superadmin'], title: 'Tes CBT', icon: 'monitor', render: ApplicantCBT.render },
+  '/skill': { roles: ['applicant', 'superadmin'], title: 'Tes Keterampilan', icon: 'activity', render: ApplicantSkill.render },
+  '/wawancara': { roles: ['applicant', 'superadmin'], title: 'Tes Wawancara', icon: 'users', render: ApplicantInterview.render },
+  '/kesehatan': { roles: ['applicant', 'superadmin'], title: 'Tes Kesehatan', icon: 'heart', render: ApplicantMedical.render },
+  '/hasil-seleksi': { roles: ['applicant', 'superadmin'], title: 'Hasil Seleksi', icon: 'chart', render: ApplicantResults.render },
+  '/hasil-akhir': { roles: ['applicant', 'superadmin'], title: 'Hasil Akhir', icon: 'award', render: ApplicantFinal.render },
 
-  // Tim Rekrutmen
-  '/akun': { roles: ['team'], title: 'Akun Pelamar', icon: 'users', render: TeamApplicants.render },
-  '/verifikasi': { roles: ['team'], title: 'Verifikasi Administrasi', icon: 'doccheck', render: TeamVerification.render },
-  '/jadwal': { roles: ['team'], title: 'Jadwal Seleksi', icon: 'calendar', render: TeamSchedules.render },
-  '/bank-soal': { roles: ['team'], title: 'Bank Soal CBT', icon: 'clipboard', render: TeamQuestionBank.render },
-  '/rekap': { roles: ['team'], title: 'Rekapitulasi Nilai', icon: 'chart', render: TeamRekap.render },
-  '/kelola-formasi': { roles: ['team'], title: 'Kelola Formasi', icon: 'building', render: TeamFormations.render },
-  '/kelola-pengumuman': { roles: ['team'], title: 'Kelola Pengumuman', icon: 'bell', render: TeamAnnouncements.render },
-  '/keputusan-akhir': { roles: ['team'], title: 'Hasil Akhir', icon: 'award', render: TeamResults.render },
-  '/export': { roles: ['team'], title: 'Export Data', icon: 'download', render: TeamExports.render },
-  '/log': { roles: ['team'], title: 'Log Aktivitas', icon: 'shield', render: TeamLogs.render },
-  '/pengaturan': { roles: ['team'], title: 'Pengaturan Sistem', icon: 'settings', render: TeamSettings.render },
+  // Tim Rekrutmen (+ superadmin)
+  '/pengguna': { roles: ['team', 'superadmin'], title: 'Manajemen Pengguna', icon: 'shield', render: TeamUsers.render },
+  '/akun': { roles: ['team', 'superadmin'], title: 'Akun Pelamar', icon: 'users', render: TeamApplicants.render },
+  '/verifikasi': { roles: ['team', 'superadmin'], title: 'Verifikasi Administrasi', icon: 'doccheck', render: TeamVerification.render },
+  '/jadwal': { roles: ['team', 'superadmin'], title: 'Jadwal Seleksi', icon: 'calendar', render: TeamSchedules.render },
+  '/bank-soal': { roles: ['team', 'superadmin'], title: 'Bank Soal CBT', icon: 'clipboard', render: TeamQuestionBank.render },
+  '/rekap': { roles: ['team', 'superadmin'], title: 'Rekapitulasi Nilai', icon: 'chart', render: TeamRekap.render },
+  '/kelola-formasi': { roles: ['team', 'superadmin'], title: 'Kelola Formasi', icon: 'building', render: TeamFormations.render },
+  '/kelola-pengumuman': { roles: ['team', 'superadmin'], title: 'Kelola Pengumuman', icon: 'bell', render: TeamAnnouncements.render },
+  '/keputusan-akhir': { roles: ['team', 'superadmin'], title: 'Hasil Akhir', icon: 'award', render: TeamResults.render },
+  '/export': { roles: ['team', 'superadmin'], title: 'Export Data', icon: 'download', render: TeamExports.render },
+  '/log': { roles: ['team', 'superadmin'], title: 'Log Aktivitas', icon: 'shield', render: TeamLogs.render },
+  '/pengaturan': { roles: ['team', 'superadmin'], title: 'Pengaturan Sistem', icon: 'settings', render: TeamSettings.render },
 
-  // Penguji
-  '/penilaian': { roles: ['examiner'], title: 'Lembar Penilaian Skill', icon: 'clipboard', render: ExaminerScoring.render },
+  // Penguji (+ superadmin)
+  '/penilaian': { roles: ['examiner', 'superadmin'], title: 'Lembar Penilaian Skill', icon: 'clipboard', render: ExaminerScoring.render },
 
-  // Pewawancara
-  '/penilaian-wawancara': { roles: ['interviewer'], title: 'Lembar Penilaian Wawancara', icon: 'clipboard', render: InterviewerScoring.render }
+  // Pewawancara (+ superadmin)
+  '/penilaian-wawancara': { roles: ['interviewer', 'superadmin'], title: 'Lembar Penilaian Wawancara', icon: 'clipboard', render: InterviewerScoring.render }
 };
 
 /* ---------- menu per peran ---------- */
@@ -106,6 +111,7 @@ export const MENUS = {
   team: [
     { section: 'Utama', items: [{ path: '/dashboard', label: 'Dashboard Monitoring', icon: 'dashboard' }] },
     { section: 'Manajemen', items: [
+      { path: '/pengguna', label: 'Manajemen Pengguna', icon: 'shield' },
       { path: '/akun', label: 'Akun Pelamar', icon: 'users' },
       { path: '/kelola-formasi', label: 'Formasi & Lowongan', icon: 'building' },
       { path: '/kelola-pengumuman', label: 'Pengumuman', icon: 'bell' }
@@ -121,6 +127,39 @@ export const MENUS = {
       { path: '/export', label: 'Export Data', icon: 'download' },
       { path: '/log', label: 'Log Aktivitas', icon: 'shield' },
       { path: '/pengaturan', label: 'Pengaturan', icon: 'settings' }
+    ] }
+  ],
+  // SUPERADMIN: hak akses penuh - seluruh menu tim + seluruh menu pelamar
+  superadmin: [
+    { section: 'Utama', items: [{ path: '/dashboard', label: 'Dashboard Monitoring', icon: 'dashboard' }] },
+    { section: 'Administrasi Sistem', items: [
+      { path: '/pengguna', label: 'Manajemen Pengguna', icon: 'shield' },
+      { path: '/log', label: 'Log Aktivitas', icon: 'shield' },
+      { path: '/pengaturan', label: 'Pengaturan', icon: 'settings' }
+    ] },
+    { section: 'Manajemen Rekrutmen', items: [
+      { path: '/akun', label: 'Akun Pelamar', icon: 'users' },
+      { path: '/kelola-formasi', label: 'Formasi & Lowongan', icon: 'building' },
+      { path: '/kelola-pengumuman', label: 'Pengumuman', icon: 'bell' },
+      { path: '/verifikasi', label: 'Verifikasi Administrasi', icon: 'doccheck' },
+      { path: '/jadwal', label: 'Jadwal Seleksi', icon: 'calendar' },
+      { path: '/bank-soal', label: 'Bank Soal CBT', icon: 'clipboard' },
+      { path: '/rekap', label: 'Rekapitulasi Nilai', icon: 'chart' },
+      { path: '/keputusan-akhir', label: 'Hasil Akhir', icon: 'award' },
+      { path: '/export', label: 'Export Data', icon: 'download' }
+    ] },
+    { section: 'Akses Seluruh Modul', items: [
+      { path: '/formasi', label: 'Formasi (Pelamar)', icon: 'briefcase' },
+      { path: '/biodata', label: 'Biodata (Pelamar)', icon: 'user' },
+      { path: '/dokumen', label: 'Dokumen (Pelamar)', icon: 'file' },
+      { path: '/cbt', label: 'Tes CBT (Pelamar)', icon: 'monitor' },
+      { path: '/skill', label: 'Tes Keterampilan (Pelamar)', icon: 'activity' },
+      { path: '/wawancara', label: 'Tes Wawancara (Pelamar)', icon: 'users' },
+      { path: '/kesehatan', label: 'Tes Kesehatan (Pelamar)', icon: 'heart' },
+      { path: '/hasil-seleksi', label: 'Hasil Seleksi (Pelamar)', icon: 'chart' },
+      { path: '/hasil-akhir', label: 'Hasil Akhir (Pelamar)', icon: 'award' },
+      { path: '/penilaian', label: 'Penilaian Skill (Penguji)', icon: 'clipboard' },
+      { path: '/penilaian-wawancara', label: 'Penilaian Wawancara', icon: 'clipboard' }
     ] }
   ],
   examiner: [
@@ -201,6 +240,7 @@ function buildTopbar(ctx) {
         <span class="caret">${icon('chevD')}</span>
       </button>
       <div class="dropdown-menu" id="profile-menu">
+        <button class="dropdown-item" id="btn-change-password">${icon('shield')} Ganti Password</button>
         <button class="dropdown-item" id="refresh-session">${icon('refresh')} Muat Ulang Data</button>
         <div class="dropdown-sep"></div>
         <button class="dropdown-item danger" id="btn-logout">${icon('logout')} Keluar</button>
@@ -228,6 +268,10 @@ function buildTopbar(ctx) {
   document.getElementById('btn-logout').onclick = async () => {
     await logout();
     window.location.href = './index.html';
+  };
+  document.getElementById('btn-change-password').onclick = () => {
+    pm.classList.remove('open');
+    openChangePasswordModal();
   };
   document.getElementById('refresh-session').onclick = () => window.location.reload();
 

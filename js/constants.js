@@ -7,8 +7,20 @@ export const ROLES = {
   applicant: 'Pelamar',
   team: 'Tim Rekrutmen',
   examiner: 'Penguji',
-  interviewer: 'Pewawancara'
+  interviewer: 'Pewawancara',
+  superadmin: 'Superadmin'
 };
+
+/** Status akun (manajemen pengguna) */
+export const ACCOUNT_STATUS = {
+  active: { label: 'Aktif', tone: 'green' },
+  inactive: { label: 'Nonaktif', tone: 'gray' },
+  suspended: { label: 'Ditangguhkan', tone: 'amber' }
+};
+export const accountStatusOf = (s) => ACCOUNT_STATUS[s] || { label: s || '-', tone: 'gray' };
+
+/** Password sementara default setelah reset oleh admin (wajib diganti saat login pertama). */
+export const DEFAULT_RESET_PASSWORD = '@sirek2026';
 
 /** 7 tahapan seleksi terintegrasi */
 export const STAGES = [

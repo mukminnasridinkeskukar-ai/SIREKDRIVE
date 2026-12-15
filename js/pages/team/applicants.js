@@ -1,13 +1,13 @@
 /** SIREK - Manajemen akun pelamar & pengguna (tim rekrutmen). */
 import { pageHead, el, toast, badge, dataTable, confirmDialog, field } from '../../ui.js';
-import { listAccounts, setUserRole, setUserActive, sendPasswordReset } from '../../services/profiles.js';
+import { listAccounts, setUserRole, setUserActive, adminResetPassword } from '../../services/profiles.js';
 import { writeLog } from '../../services/stats.js';
-import { ROLES } from '../../constants.js';
+import { ROLES, DEFAULT_RESET_PASSWORD } from '../../constants.js';
 import { datetimeID } from '../../format.js';
 
 export async function render(root, ctx) {
   root.appendChild(pageHead('Akun Pengguna',
-    'Kelola akun pelamar dan penguji/pewawancara: aktif/nonaktif, peran, dan reset password.'));
+    'Kelola akun pelamar dan penguji/pewawancara: aktif/nonaktif, peran, dan reset password. Manajemen penuh tersedia di menu Manajemen Pengguna.'));
   const box = el('<div></div>');
   root.appendChild(box);
 
@@ -54,16 +54,16 @@ export async function render(root, ctx) {
           reset.textContent = 'Reset Password';
           reset.onclick = async () => {
             const ok = await confirmDialog({
-              title: 'Kirim reset password?',
-              message: `Supabase akan mengirim email reset ke <b>${r.email}</b>.`,
-              okText: 'Kirim Email'
+              title: 'Reset password akun?',
+              message: `Password akun <b>${r.email}</b> direset menjadi password sementara <code><b>${DEFAULT_RESET_PASSWORD}</b></code>. Pengguna wajib menggantinya saat login berikutnya.`,
+              okText: 'Reset Password'
             });
             if (!ok) return;
             try {
-              await sendPasswordReset(r.email);
-              await writeLog('send_reset_password', 'profiles', r.id);
-              toast('Email reset dikirim.', 'success');
-            } catch (e) { toast(e.message, 'error', 5000); }
+              await adminResetPassword(r.id);
+              await writeLog('admin_reset_password', 'profiles', r.id, { via: 'akun_pelamar' });
+              toast(`Password ${r.email} direset ke password sementara.`, 'success', 7000);
+            } catch (e) { toast(e.message, 'error', 6000); }
           };
           wrap.appendChild(reset);
         }

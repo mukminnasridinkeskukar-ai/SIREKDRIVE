@@ -47,11 +47,18 @@ sirek/
 1. Buat project baru di <https://supabase.com> (pilih region terdekat, mis. Singapore).
 2. SQL Editor → **New query** → tempel seluruh isi `supabase/migration.sql` → **Run**.
    Semua tabel, indeks, kebijakan RLS, dan fungsi bisnis dibuat otomatis.
-3. Authentication → Providers → pastikan **Email** aktif (on by default).
-4. Authentication → URL Configuration:
+3. **Project yang sudah berjalan** (upgrade autentikasi v2): jalankan juga seluruh isi
+   `supabase/migration_auth_upgrade.sql` → **Run**. Migration ini additif & idempotent:
+   menambah peran **superadmin**, status akun (aktif/nonaktif/ditangguhkan), audit log
+   terperinci (data sebelum/sesudah), serta proteksi akun superadmin terakhir.
+4. Authentication → Providers → pastikan **Email** aktif (on by default).
+   **Pendaftaran tanpa verifikasi email**: Authentication → Sign In / Providers →
+   matikan **Confirm email**. Sistem tetap berfungsi meski opsi ini menyala —
+   akun baru dikonfirmasi otomatis melalui jembatan Admin API (Apps Script).
+5. Authentication → URL Configuration:
    - **Site URL**: `https://<username>.github.io/<repo>/`
    - **Redirect URLs**: tambahkan URL di atas dan `https://<domain-khusus>` bila pakai custom domain.
-5. Ambil kredensial di **Settings → API**: `Project URL` (SUPABASE_URL) dan `anon public` key (SUPABASE_ANON_KEY).
+6. Ambil kredensial di **Settings → API**: `Project URL` (SUPABASE_URL) dan `anon public` key (SUPABASE_ANON_KEY).
 
 ### 2. Google Apps Script (proxy Drive)
 
@@ -65,10 +72,16 @@ sirek/
    | SUPABASE_ANON_KEY | anon public key |
    | SUPABASE_SERVICE_KEY | **service role key** (rahasia, hanya di sini — jangan di frontend) |
    | DRIVE_ROOT_FOLDER_ID | ID folder Drive penyimpanan dokumen |
+   | DEFAULT_RESET_PASSWORD | `@sirek2026` (password sementara hasil reset oleh admin) |
    | ALLOWED_MIME | `application/pdf,image/jpeg,image/png,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` |
    | MAX_FILE_MB | `5` |
 
 4. **Deploy → New deployment → Web app** → Execute as: **Me**; Who has access: **Anyone** → Deploy → salin **URL `/exec`**.
+
+   > **Upgrade**: setelah mengganti isi `Code.gs`, gunakan **Deploy → Manage deployments →
+   > Edit (pensil) → Version: New version → Deploy** agar URL `/exec` tidak berubah.
+   > Jembatan Admin API (reset password, buat akun, ubah email/status akun) baru aktif
+   > setelah deployment diperbarui.
 
 ### 3. Konfigurasi Frontend
 
@@ -93,17 +106,28 @@ APPS_SCRIPT_URL: 'https://script.google.com/macros/s/xxxxxxxx/exec',
    - `A` record → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
    - atau `CNAME` (subdomain) → `<username>.github.io`
 3. GitHub → Settings → Pages → Custom domain isi domain → centang **Enforce HTTPS**.
-4. Tambahkan domain ke **Redirect URLs** Supabase (langkah 1.4).
+4. Tambahkan domain ke **Redirect URLs** Supabase (langkah 1.5).
 
-### 6. Akun Awal Tim Rekrutmen
+### 6. Akun Superadmin Pertama
 
-Registrasi pertama membuat akun dengan peran **pelamar**. Angkat akun admin pertama lewat SQL Editor:
+Registrasi mandiri membuat akun dengan peran **pelamar** (tanpa verifikasi email, langsung aktif).
+Angkat superadmin pertama lewat SQL Editor:
 
 ```sql
-update public.profiles set role = 'team' where email = 'email-admin@dinkes.kukar.go.id';
+update public.profiles set role = 'superadmin' where email = 'email-admin@dinkes.kukar.go.id';
 ```
 
-Login ulang → peran **Tim Rekrutmen** aktif. Setelah itu akun penguji/pewawancara dapat diangkat dari menu **Akun Pelamar → Ubah Peran**.
+Login ulang → menu **Manajemen Pengguna** aktif. Dari menu itu superadmin dapat:
+
+- **Membuat akun baru** (semua peran, langsung aktif tanpa verifikasi email).
+- **Mengedit data pengguna** (nama, HP) dan **mengubah email/username** dengan validasi.
+- **Mengubah role** (Pelamar / Tim Rekrutmen / Penguji / Pewawancara / Superadmin) — langsung berlaku pada RLS.
+- **Reset password** ke password sementara `@sirek2026`; pengguna wajib mengganti password saat login pertama.
+- **Mengubah status akun**: Aktif / Nonaktif (tidak bisa login) / Ditangguhkan (login boleh, aktivitas terkunci).
+- **Riwayat Aktivitas** per akun, pencarian, filter role/status/tanggal registrasi, dan penghapusan akun (khusus superadmin).
+
+Proteksi bawaan: **superadmin terakhir tidak dapat diturunkan perannya atau dinonaktifkan**;
+akun tidak dapat mengubah peran/statusnya sendiri; seluruh perubahan tercatat di audit log.
 
 ## Alur Kerja Sistem
 
@@ -116,20 +140,47 @@ Login ulang → peran **Tim Rekrutmen** aktif. Setelah itu akun penguji/pewawanc
 
 ## Keamanan
 
-- Supabase Auth + RBAC (4 peran) + **RLS pada seluruh 32 tabel** (default deny).
+- Supabase Auth + RBAC (5 peran: pelamar, tim, penguji, pewawancara, superadmin) + **RLS pada seluruh 32 tabel** (default deny).
+- **Registrasi tanpa verifikasi email**: akun langsung aktif; profil dibuat trigger; peran otomatis `applicant` dan tidak dapat diubah sendiri.
+- **Reset password oleh admin** dieksekusi server-side melalui jembatan Admin API di Apps Script (service role key tidak pernah menyentuh frontend); password disimpan sebagai hash Supabase Auth, tidak pernah teks biasa; pengguna **wajib ganti password** setelah login pertama pasca-reset.
+- **Status akun**: nonaktif = ban di Supabase Auth (login ditolak, sesi dicabut); ditangguhkan = seluruh aktivitas terkunci di layer RLS (`app_role()` mengembalikan null); frontend memvalidasi ulang sesi setiap 60 detik.
+- **Proteksi eskalasi**: peran/status tidak dapat diubah sendiri; superadmin terakhir terlindungi dari penurunan peran/penonaktifan; tidak ada akun yang dapat meningkatkan hak aksesnya sendiri.
+- **Audit log terperinci**: pelaku, objek tindakan, data sebelum/sesudah, waktu, keterangan; tidak dapat diubah/dihapus melalui API; akses penuh hanya superadmin.
 - Kunci jawaban CBT **tidak pernah** dikirim ke browser; nilai dihitung fungsi `security definer` di server.
-- Peran tidak dapat diubah sendiri (trigger proteksi eskalasi).
-- Dokumen Drive divalidasi token + kepemilikan di Apps Script (server-side); service key tidak pernah menyentuh frontend.
+- Dokumen Drive divalidasi token + kepemilikan di Apps Script (server-side).
 - NIK penuh hanya untuk tim verifikasi; penguji/pewawancara menerima versi tersamarkan.
 - Validasi MIME/ukuran file dua lapis (frontend + Apps Script).
-- Audit log seluruh aksi sensitif (login, keputusan tahapan, perubahan data).
 
 ## Backup & Pemulihan
 
 - Database: backup otomatis harian Supabase (Project Settings → Database → Backups).
 - Arsip mandiri: menu **Export Data** (rekap, akun, formasi, jadwal, metadata dokumen → CSV).
 - Dokumen: folder Google Drive milik akun Apps Script (arsipkan via Google Takeout bila perlu).
-- Skema: simpan salinan `supabase/migration.sql`.
+- Skema: simpan salinan `supabase/migration.sql` dan `supabase/migration_auth_upgrade.sql`.
+
+## Pengujian Autentikasi (Checklist Wajib)
+
+Lakukan pengujian nyata (bukan hanya tampilan) setelah menjalankan migration + redeploy Apps Script:
+
+| # | Skenario | Hasil diharapkan |
+| --- | --- | --- |
+| 1 | Registrasi pelamar (email + password saja) | Akun langsung aktif, tanpa verifikasi email |
+| 2 | Login langsung setelah registrasi | Masuk, diarahkan otomatis ke dashboard |
+| 3 | Superadmin reset password akun mana pun | Password menjadi `@sirek2026`, tercatat di audit log |
+| 4 | Login dengan password default hasil reset | Masuk, dihadang layar **Wajib Ganti Password** |
+| 5 | Ganti password setelah login pertama | Password baru tersimpan; penanda wajib-ganti hilang |
+| 6 | Ubah role setiap jenis akun | Menu & hak akses berubah; tercatat di audit log |
+| 7 | Aktifkan / nonaktifkan / tangguhkan akun | Status berubah langsung; audit log terisi |
+| 8 | Login akun nonaktif | Login ditolak ("Akun dinonaktifkan") |
+| 9 | Akses superadmin ke seluruh menu | Seluruh modul tim, pelamar, penguji, pewawancara terbuka |
+| 10 | Pembatasan akses setiap role | Pelamar/penguji/pewawancara hanya menu & data miliknya |
+| 11 | RLS data pengguna | Akun biasa hanya melihat profil sendiri; menulis role/status sendiri ditolak |
+| 12 | Audit log | Entri berisi pelaku, objek, before/after, waktu; tidak dapat diubah/dihapus |
+
+Tes otomatis tingkat Auth/RLS tersedia di `scripts/test_auth.mjs` (Node 18+):
+`node scripts/test_auth.mjs` — mendaftarkan akun uji, login, cek RLS, ganti password,
+penolakan eskalasi peran. Akun uji berlabel `sirek-qa-…@example.com` dan dapat dihapus
+dari menu **Manajemen Pengguna**.
 
 ## Masalah Umum
 
