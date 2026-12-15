@@ -15,15 +15,15 @@ export const CONFIG = {
    * 1) SUPABASE  (isi sesuai project Anda di https://supabase.com)
    *    Dashboard Supabase > Settings > API
    * ------------------------------------------------------------------ */
-  SUPABASE_URL: 'ISI_SUPABASE_URL_ANDA', // contoh: https://abcdefgh.supabase.co
-  SUPABASE_ANON_KEY: 'ISI_SUPABASE_ANON_KEY_ANDA',
+  SUPABASE_URL: 'https://qtgrgczgggapitfnqhat.supabase.co', // contoh: https://abcdefgh.supabase.co
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF0Z3JnY3pnZ2dhcGl0Zm5xaGF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNDE1MzIsImV4cCI6MjExMjkxNzUzMn0.HG2zl4JYCjSEDOBmLsQA3tv8PHCgdWYeRyfDbLMXy3M',
 
   /* ------------------------------------------------------------------
    * 2) GOOGLE APPS SCRIPT (proxy penyimpanan dokumen ke Google Drive)
    *    Deploy Apps Script (apps-script/Code.gs) sebagai Web App
    *    akses "Anyone", lalu tempel URL /exec di sini.
    * ------------------------------------------------------------------ */
-  APPS_SCRIPT_URL: 'ISI_URL_APPS_SCRIPT_EXEC_ANDA',
+  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbz3F4kTsOE3YA5pPza87M0yEKhJkiVh7tF25ZBQeil8esR0e_FCVQE1WUFqox8ne3LDFA/exec',
 
   /* ------------------------------------------------------------------
    * 3) IDENTITAS PLATFORM
