@@ -13,7 +13,7 @@ import { validateFile } from '../../validation.js';
 
 export async function render(root, ctx) {
   root.appendChild(pageHead('Dokumen Persyaratan',
-    'File tersimpan di Google Drive resmi panitia (privat). Supabase hanya menyimpan metadata.'));
+    'Lengkapi Dokumen sesuai dengan persyaratan yang telah ditetapkan.'));
   const box = el('<div></div>');
   root.appendChild(box);
   box.appendChild(loading());
