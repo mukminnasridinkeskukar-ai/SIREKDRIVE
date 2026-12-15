@@ -1,0 +1,251 @@
+/* ============================================================
+   SIREK v3 - ADMIN UI (Healthcare Government Premium – Futuristic)
+   SEMUA gaya di file ini di-scope ke body.mode-admin sehingga
+   tampilan akun PELAMAR tetap 100% identik seperti sebelumnya.
+   Palet: Deep Navy, Midnight Blue, Teal, Cyan aksen, Putih, Soft Gray
+   ============================================================ */
+
+/* ---------- token tambahan mode admin ---------- */
+body.mode-admin {
+  --ink-950: #060f24;
+  --ink-900: #0a1b3d;   /* deep navy */
+  --ink-800: #10264f;   /* midnight blue */
+  --ink-700: #16356c;
+  --ink-600: #1f4a8f;
+  --cyan-400: #22d3ee;
+  --cyan-300: #67e8f9;
+  --cyan-dim: rgba(34, 211, 238, .14);
+  --tealx-500: #14b8a6;
+  --grad-admin: linear-gradient(160deg, var(--ink-950) 0%, var(--ink-900) 45%, var(--ink-800) 100%);
+  --grad-accent: linear-gradient(135deg, var(--tealx-500), var(--cyan-400));
+}
+
+/* ---------- latar & tipografi ---------- */
+body.mode-admin { background: #eef2f8; }
+body.mode-admin h1, body.mode-admin h2, body.mode-admin h3 { letter-spacing: -0.01em; }
+body.mode-admin .page { padding-top: 22px; }
+
+/* ---------- kartu ---------- */
+body.mode-admin .card {
+  border: 1px solid #dde6f1;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(10, 27, 61, .05), 0 8px 24px -18px rgba(10, 27, 61, .25);
+}
+body.mode-admin .card .card-head { border-bottom: 1px solid #e6edf6; }
+body.mode-admin .card .card-head h2, body.mode-admin .card .card-head h3 {
+  display: flex; align-items: center; gap: 8px;
+}
+body.mode-admin .card .card-head h2::before, body.mode-admin .card .card-head h3::before {
+  content: ''; width: 4px; height: 16px; border-radius: 4px;
+  background: var(--grad-accent); flex: none;
+}
+
+/* ---------- kartu statistik ---------- */
+body.mode-admin .stat-card {
+  position: relative; overflow: hidden;
+  border-radius: 14px; border: 1px solid #dde6f1;
+  padding: 18px 20px;
+}
+body.mode-admin .stat-card::after {
+  content: ''; position: absolute; right: -34px; top: -34px; width: 96px; height: 96px;
+  border-radius: 50%; background: var(--cyan-dim); opacity: .55; pointer-events: none;
+}
+body.mode-admin .stat-card .stat-value { font-size: 26px; font-weight: 800; color: var(--ink-900); }
+body.mode-admin .stat-icon { border-radius: 13px; width: 48px; height: 48px; }
+body.mode-admin .stat-icon.icon-navy   { background: linear-gradient(135deg, #16356c22, #16356c10); color: var(--ink-700); }
+body.mode-admin .stat-icon.icon-teal   { background: linear-gradient(135deg, #14b8a626, #14b8a612); color: #0c8f83; }
+body.mode-admin .stat-icon.icon-green  { background: linear-gradient(135deg, #16a34a24, #16a34a12); color: var(--green); }
+body.mode-admin .stat-icon.icon-amber  { background: linear-gradient(135deg, #d9770624, #d9770612); color: var(--amber); }
+body.mode-admin .stat-icon.icon-red    { background: linear-gradient(135deg, #dc262622, #dc262610); color: var(--red); }
+body.mode-admin .stat-icon.icon-blue   { background: linear-gradient(135deg, #2563eb22, #2563eb10); color: var(--blue); }
+body.mode-admin .stat-icon.icon-purple { background: linear-gradient(135deg, #7c3aed20, #7c3aed10); color: var(--purple); }
+
+/* ---------- tombol utama ---------- */
+body.mode-admin .btn-primary { background: linear-gradient(135deg, var(--ink-800), var(--ink-700)); }
+body.mode-admin .btn-primary:hover { background: linear-gradient(135deg, var(--ink-700), var(--ink-600)); }
+body.mode-admin .btn-teal { background: linear-gradient(135deg, #0f9d8f, var(--tealx-500)); }
+body.mode-admin .btn-teal:hover { filter: brightness(1.06); }
+body.mode-admin .btn-outline { border-color: #c8d4e4; }
+body.mode-admin .btn-outline:hover { border-color: var(--ink-600); color: var(--ink-700); background: #f6f9fd; }
+
+/* ---------- SIDEBAR futuristik ---------- */
+body.mode-admin #sidebar { background: var(--grad-admin); width: 250px; }
+body.mode-admin #sidebar::after {
+  content: ''; position: fixed; left: 0; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(180deg, var(--cyan-400), transparent 80%); opacity: .8;
+}
+body.mode-admin .brand-logo {
+  background: var(--grad-accent);
+  box-shadow: 0 6px 18px rgba(20, 184, 166, .4);
+}
+body.mode-admin .brand-name { letter-spacing: .1em; }
+body.mode-admin .brand-sub { color: #8fa3c8; }
+body.mode-admin .nav-role {
+  background: rgba(34, 211, 238, .1); border: 1px solid rgba(34, 211, 238, .22);
+  color: var(--cyan-300);
+}
+body.mode-admin .nav-section { color: #6480ac; }
+body.mode-admin .nav-item {
+  border-radius: 10px; font-size: 13px; color: #a9bbd8; position: relative;
+}
+body.mode-admin .nav-item svg { opacity: .85; }
+body.mode-admin .nav-item:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+body.mode-admin .nav-item.active {
+  background: linear-gradient(90deg, rgba(34, 211, 238, .18), rgba(34, 211, 238, .06));
+  color: #fff; box-shadow: none;
+}
+body.mode-admin .nav-item.active::before {
+  content: ''; position: absolute; left: -12px; top: 20%; bottom: 20%; width: 3px;
+  border-radius: 3px; background: var(--cyan-400);
+}
+body.mode-admin .sidebar-foot { color: #6480ac; border-top-color: rgba(255,255,255,.07); }
+
+/* chip unit penugasan di sidebar */
+.unit-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 16px 6px; }
+.unit-chip {
+  font-size: 10px; font-weight: 700; letter-spacing: .02em;
+  padding: 3px 8px; border-radius: 999px; max-width: 100%;
+  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1);
+  color: #b9c8de; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.unit-chip.all { background: rgba(34, 211, 238, .14); border-color: rgba(34, 211, 238, .3); color: var(--cyan-300); }
+.unit-chip.none { background: rgba(217, 119, 6, .12); border-color: rgba(217, 119, 6, .3); color: #f5b45b; }
+
+/* ---------- TOPBAR ---------- */
+body.mode-admin #topbar {
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #dde6f1;
+  box-shadow: 0 1px 0 rgba(10, 27, 61, .02);
+}
+body.mode-admin .topbar-title { color: var(--ink-900); }
+body.mode-admin .avatar { background: linear-gradient(135deg, var(--ink-700), var(--ink-900)); }
+body.mode-admin .notif-btn { border-radius: 10px; }
+body.mode-admin .notif-btn:hover { border-color: var(--tealx-500); color: #0c8f83; }
+
+/* chip unit di topbar */
+.topbar-units { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.topbar-units .tu-label { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+.tu-chip {
+  font-size: 11px; font-weight: 700; color: #0c8f83;
+  background: #e7f7f5; border: 1px solid #bfe9e4;
+  padding: 2.5px 9px; border-radius: 999px; max-width: 170px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tu-chip.all { color: var(--ink-700); background: #e8effd; border-color: #bcd0f7; }
+
+/* ---------- tabel ---------- */
+body.mode-admin .data-table thead th {
+  background: #f4f7fb; color: #5a6c8c; border-bottom: 1.5px solid #dde6f1;
+}
+body.mode-admin .data-table tbody tr:hover { background: #f5f9fe; }
+body.mode-admin .data-table .row-title { color: var(--ink-800); }
+body.mode-admin .table-wrap { border-radius: 14px; }
+body.mode-admin .table-footer { padding: 12px 14px; }
+
+/* badge halus */
+body.mode-admin .badge { font-size: 11px; padding: 3px 9px; }
+
+/* ---------- filter bar ---------- */
+body.mode-admin .filter-bar {
+  display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;
+  background: #f4f7fb; border: 1px solid #e3eaf4; border-radius: 12px; padding: 12px 14px;
+}
+body.mode-admin .filter-bar .field { min-width: 130px; flex: 0 1 auto; }
+
+/* ---------- PREVIEW DOKUMEN (js/preview.js) ---------- */
+.doc-preview { display: flex; flex-direction: column; gap: 10px; }
+.dp-toolbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: #f4f7fb; border: 1px solid #e3eaf4; border-radius: 10px; padding: 8px 10px;
+}
+.dp-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11.5px; font-weight: 800; color: #0c8f83;
+  background: #e7f7f5; border: 1px solid #bfe9e4; border-radius: 999px; padding: 4px 10px;
+}
+.dp-badge svg { width: 14px; height: 14px; }
+.dp-stage {
+  background: #f0f3f8; border: 1px solid #e3eaf4; border-radius: 12px;
+  min-height: 320px; display: flex; align-items: stretch; justify-content: stretch; overflow: hidden;
+}
+.dp-stage .preview-frame { width: 100%; height: 62vh; min-height: 320px; border: 0; background: #fff; }
+.dp-stage .dp-img-wrap { width: 100%; display: flex; align-items: center; justify-content: center; padding: 14px; background: repeating-conic-gradient(#f6f8fb 0% 25%, #fff 0% 50%) 50%/22px 22px; }
+.dp-stage .dp-img { max-width: 100%; max-height: 62vh; object-fit: contain; border-radius: 8px; box-shadow: 0 4px 18px rgba(10, 27, 61, .14); }
+.dp-state {
+  width: 100%; text-align: center; padding: 46px 20px; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.dp-state svg { width: 42px; height: 42px; opacity: .5; margin-bottom: 10px; }
+.dp-state-title { font-weight: 800; color: var(--text-2); font-size: 14.5px; margin-bottom: 4px; }
+.dp-state-desc { font-size: 12.5px; max-width: 430px; }
+
+/* ---------- daftar dokumen (drawer detail) ---------- */
+.doc-list { display: flex; flex-direction: column; gap: 10px; }
+.doc-item {
+  display: flex; gap: 12px; align-items: center;
+  border: 1px solid #e3eaf4; border-radius: 12px; padding: 10px 12px; background: var(--surface);
+}
+.doc-item .di-icon {
+  width: 38px; height: 38px; border-radius: 10px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: #e8effd; color: var(--blue);
+}
+.doc-item .di-icon svg { width: 19px; height: 19px; }
+.doc-item .di-meta { flex: 1 1 auto; min-width: 0; }
+.doc-item .di-name { font-weight: 700; font-size: 13px; color: var(--ink-800); word-break: break-word; }
+.doc-item .di-sub { font-size: 11.5px; color: var(--muted); }
+
+/* ---------- multi-select unit (manajemen pengguna) ---------- */
+.unit-select { display: flex; flex-direction: column; gap: 7px; max-height: 240px; overflow: auto; padding: 4px; }
+.unit-option {
+  display: flex; align-items: center; gap: 10px;
+  border: 1.5px solid #e3eaf4; border-radius: 10px; padding: 9px 12px;
+  cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-2);
+  transition: border-color .12s ease, background .12s ease;
+  user-select: none;
+}
+.unit-option:hover { border-color: var(--teal-400); }
+.unit-option.selected { border-color: var(--tealx-500); background: #eefbf9; color: var(--ink-800); }
+.unit-option input { accent-color: var(--tealx-500); width: 16px; height: 16px; }
+.unit-counter {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 800; color: #0c8f83;
+  background: #e7f7f5; border: 1px solid #bfe9e4; border-radius: 999px; padding: 4px 12px;
+}
+.unit-counter.limit { color: var(--red); background: var(--red-bg); border-color: var(--red-border); }
+
+/* ---------- banner info unit pada halaman ---------- */
+.unit-banner {
+  display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  background: linear-gradient(90deg, rgba(34, 211, 238, .1), rgba(20, 184, 166, .06));
+  border: 1px solid #cfeeeb; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px;
+}
+.unit-banner .ub-ico { color: #0c8f83; display: flex; }
+.unit-banner .ub-ico svg { width: 20px; height: 20px; }
+.unit-banner .ub-text { font-size: 13px; color: var(--text-2); }
+.unit-banner b { color: var(--ink-800); }
+
+/* ---------- modal & drawer ---------- */
+body.mode-admin .modal, body.mode-admin .drawer { border-radius: 16px; }
+body.mode-admin .modal-head, body.mode-admin .drawer-head { border-bottom: 1px solid #e6edf6; }
+body.mode-admin .drawer { border-radius: 16px 0 0 16px; }
+
+/* notifikasi & dropdown */
+body.mode-admin .notif-panel { border-radius: 14px; }
+
+/* ---------- responsif ---------- */
+@media (max-width: 720px) {
+  body.mode-admin .modal.modal-lg { max-width: 96vw; }
+  body.mode-admin .dp-toolbar .btn { flex: 1 1 auto; justify-content: center; }
+  body.mode-admin .topbar-units { display: none; }
+}
+
+/* ---------- cetak ---------- */
+@media print {
+  body.mode-admin .dp-toolbar, body.mode-admin .modal-foot { display: none !important; }
+  body.mode-admin .dp-stage { border: 0; background: #fff; }
+}
+/* badge cyan (role penguji/pewawancara di manajemen pengguna) */
+body.mode-admin .badge-cyan { color: #0891b2; background: #ecfeff; border-color: #a5f3fc; }
+body:not(.mode-admin) .badge-cyan { color: #0891b2; background: #ecfeff; border-color: #a5f3fc; }

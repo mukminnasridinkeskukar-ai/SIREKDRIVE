@@ -5,7 +5,7 @@
 import { pageHead, el, toast, badge, dataTable, confirmDialog, modal, field, setBtnLoading, loading, errorState, infoList, stageLine, drawer } from '../../ui.js';
 import { listApplications, verificationDetail, decideStage, publishCbtResult } from '../../services/applications.js';
 import { verifyDocument } from '../../services/documents.js';
-import { previewDriveFile } from '../../drive.js';
+import { openDocPreview } from '../../preview.js';
 import { writeLog } from '../../services/stats.js';
 import { formationOptions } from '../../services/formations.js';
 import { DOC_TYPES, docTypeName, stageName } from '../../constants.js';
@@ -26,7 +26,7 @@ export async function render(root, ctx) {
       { key: 'applied_at', label: 'Diajukan', render: (r) => datetimeID(r.applied_at) },
       { key: 'actions', label: 'Aksi', tdClass: 'actions', render: (r) => {
         const b = el('<button class="btn btn-primary btn-sm">Verifikasi</button>');
-        b.onclick = () => openDetail(r, table);
+        b.onclick = () => openDetail(r, table, ctx);
         return b;
       } }
     ],
@@ -62,7 +62,7 @@ export async function render(root, ctx) {
   box.appendChild(table.root);
 }
 
-async function openDetail(appRow, table) {
+async function openDetail(appRow, table, ctx) {
   const d = drawer('Detail Verifikasi Lamaran');
   d.body.appendChild(loading('Memuat detail pelamar…'));
   let detail;
@@ -128,28 +128,19 @@ async function openDetail(appRow, table) {
         <button class="btn btn-danger-outline btn-sm" data-act="revision">Minta Perbaikan</button>
       </div>
     </div>`);
-    item.querySelector('[data-act="view"]').onclick = async (e) => {
-      e.currentTarget.disabled = true;
-      try {
-        const url = await previewDriveFile(doc.drive_file_id, doc.mime_type);
-        const m = modal({
-          title: `Preview - ${doc.file_name}`,
-          size: 'modal-lg',
-          body: /pdf/.test(doc.mime_type)
-            ? `<iframe class="preview-frame" src="${url}"></iframe>`
-            : /image\//.test(doc.mime_type)
-              ? `<img src="${url}" style="max-width:100%;max-height:60vh" />`
-              : `<div class="alert alert-info">Format tidak dapat dipratinjau. Gunakan unduh.</div>`,
-          footer: `<a class="btn btn-primary" href="${url}" download="${doc.file_name}">Unduh</a>`
-        });
-      } catch (err) { toast(err.message, 'error'); }
-      e.currentTarget.disabled = false;
+    item.querySelector('[data-act="view"]').onclick = () => {
+      openDocPreview({
+        fileId: doc.drive_file_id,
+        fileName: doc.file_name,
+        mimeType: doc.mime_type,
+        title: docTypeName(doc.doc_type)
+      });
     };
     item.querySelector('[data-act="approve"]').onclick = async () => {
       try {
         await verifyDocument(doc.id, 'approved', '');
         toast('Dokumen disetujui.', 'success');
-        openDetail(appRow, table); // refresh drawer
+        openDetail(appRow, table, ctx); // refresh drawer
       } catch (err) { toast(err.message, 'error'); }
     };
     item.querySelector('[data-act="revision"]').onclick = async () => {
@@ -158,7 +149,7 @@ async function openDetail(appRow, table) {
       try {
         await verifyDocument(doc.id, 'revision', notes);
         toast('Catatan perbaikan terkirim.', 'success');
-        openDetail(appRow, table);
+        openDetail(appRow, table, ctx);
       } catch (err) { toast(err.message, 'error'); }
     };
     docsBox.appendChild(item);
@@ -178,7 +169,7 @@ async function openDetail(appRow, table) {
       try {
         await publishCbtResult(appRow.id, !cbt.is_published);
         toast('Status publikasi nilai CBT diperbarui.', 'success');
-        openDetail(appRow, table);
+        openDetail(appRow, table, ctx);
       } catch (err) { toast(err.message, 'error'); }
     };
     d.body.appendChild(row);
@@ -229,8 +220,13 @@ async function openDetail(appRow, table) {
   d.body.appendChild(decision);
 
   const activeStage = app.status === 'completed' ? null : app.current_stage;
+  const isSuper = ctx?.role === 'superadmin';
   if (!activeStage || activeStage > 6) {
     decision.appendChild(el('<div class="small muted">Seluruh tahapan proses seleksi sudah selesai; gunakan menu Hasil Akhir untuk penetapan.</div>'));
+    decision.querySelector('#dec-pass').disabled = true;
+    decision.querySelector('#dec-fail').disabled = true;
+  } else if (!isSuper && activeStage !== 2) {
+    decision.appendChild(el('<div class="alert alert-warn small">Kewenangan Tim Rekrutmen hanya pada <b>Seleksi Administrasi (tahap 2)</b>. Keputusan tahap ' + activeStage + ' ditetapkan oleh Superadmin.</div>'));
     decision.querySelector('#dec-pass').disabled = true;
     decision.querySelector('#dec-fail').disabled = true;
   } else {
@@ -254,7 +250,7 @@ async function openDetail(appRow, table) {
       });
       toast('Keputusan tersimpan. Pelamar dinotifikasi.', 'success');
       table.reload();
-      openDetail(appRow, table);
+      openDetail(appRow, table, ctx);
     } catch (err) { toast(err.message, 'error', 6000); }
   };
   decision.querySelector('#dec-fail').onclick = async () => {
@@ -272,7 +268,7 @@ async function openDetail(appRow, table) {
       });
       toast('Keputusan tersimpan. Pelamar dinotifikasi.', 'success');
       table.reload();
-      openDetail(appRow, table);
+      openDetail(appRow, table, ctx);
     } catch (err) { toast(err.message, 'error', 6000); }
   };
 }

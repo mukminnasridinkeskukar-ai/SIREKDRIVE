@@ -1,13 +1,13 @@
 /** SIREK - Manajemen akun pelamar & pengguna (tim rekrutmen). */
 import { pageHead, el, toast, badge, dataTable, confirmDialog, field } from '../../ui.js';
-import { listAccounts, setUserRole, setUserActive, adminResetPassword } from '../../services/profiles.js';
+import { listAccounts, setUserActive } from '../../services/profiles.js';
 import { writeLog } from '../../services/stats.js';
-import { ROLES, DEFAULT_RESET_PASSWORD } from '../../constants.js';
+import { ROLES } from '../../constants.js';
 import { datetimeID } from '../../format.js';
 
 export async function render(root, ctx) {
-  root.appendChild(pageHead('Akun Pengguna',
-    'Kelola akun pelamar dan penguji/pewawancara: aktif/nonaktif, peran, dan reset password. Manajemen penuh tersedia di menu Manajemen Pengguna.'));
+  root.appendChild(pageHead('Akun Pelamar',
+    'Aktifkan / nonaktifkan akun pelamar unit Anda. Ubah role, reset password, dan unit penugasan ditangani Superadmin melalui menu Manajemen Pengguna.'));
   const box = el('<div></div>');
   root.appendChild(box);
 
@@ -20,6 +20,10 @@ export async function render(root, ctx) {
       { key: 'actions', label: 'Aksi', tdClass: 'actions', render: (r) => {
         const wrap = document.createElement('div');
         wrap.className = 'flex gap-8';
+        if (r.role !== 'applicant' && ctx.role !== 'superadmin') {
+          wrap.appendChild(el('<span class="small muted">kelola via Superadmin</span>'));
+          return wrap;
+        }
         const toggle = document.createElement('button');
         toggle.className = 'btn btn-outline btn-sm';
         toggle.textContent = r.is_active ? 'Nonaktifkan' : 'Aktifkan';
@@ -42,31 +46,6 @@ export async function render(root, ctx) {
         };
         wrap.appendChild(toggle);
 
-        const roleBtn = document.createElement('button');
-        roleBtn.className = 'btn btn-ghost btn-sm';
-        roleBtn.textContent = 'Ubah Peran';
-        roleBtn.onclick = () => roleDialog(r, table);
-        wrap.appendChild(roleBtn);
-
-        if (r.role === 'applicant') {
-          const reset = document.createElement('button');
-          reset.className = 'btn btn-ghost btn-sm';
-          reset.textContent = 'Reset Password';
-          reset.onclick = async () => {
-            const ok = await confirmDialog({
-              title: 'Reset password akun?',
-              message: `Password akun <b>${r.email}</b> direset menjadi password sementara <code><b>${DEFAULT_RESET_PASSWORD}</b></code>. Pengguna wajib menggantinya saat login berikutnya.`,
-              okText: 'Reset Password'
-            });
-            if (!ok) return;
-            try {
-              await adminResetPassword(r.id);
-              await writeLog('admin_reset_password', 'profiles', r.id, { via: 'akun_pelamar' });
-              toast(`Password ${r.email} direset ke password sementara.`, 'success', 7000);
-            } catch (e) { toast(e.message, 'error', 6000); }
-          };
-          wrap.appendChild(reset);
-        }
         return wrap;
       } }
     ],
@@ -92,33 +71,4 @@ export async function render(root, ctx) {
     emptyTitle: 'Belum ada akun terdaftar'
   });
   box.appendChild(table.root);
-}
-
-function roleDialog(user, table) {
-  import('../../ui.js').then(({ modal }) => {
-    const m = modal({
-      title: 'Ubah Peran - ' + (user.full_name || user.email),
-      body: `<div class="col gap-8">
-        <p class="small muted">Peran menentukan menu dan hak akses (RBAC). Perubahan dicatat di audit log.</p>
-        <select class="input" id="role-select">
-          <option value="applicant" ${user.role === 'applicant' ? 'selected' : ''}>Pelamar</option>
-          <option value="team" ${user.role === 'team' ? 'selected' : ''}>Tim Rekrutmen</option>
-          <option value="examiner" ${user.role === 'examiner' ? 'selected' : ''}>Penguji</option>
-          <option value="interviewer" ${user.role === 'interviewer' ? 'selected' : ''}>Pewawancara</option>
-        </select>
-        <div class="alert alert-warn small">Akun penguji/pewawancara juga perlu diaktifkan registri terkait bila ada kebutuhan khusus.</div>
-      </div>`,
-      footer: `<button class="btn btn-primary" id="role-save">Simpan</button>`
-    });
-    m.root.querySelector('#role-save').onclick = async () => {
-      const role = m.root.querySelector('#role-select').value;
-      try {
-        await setUserRole(user.id, role);
-        await writeLog('change_role', 'profiles', user.id, { role });
-        toast('Peran diperbarui.', 'success');
-        m.close();
-        table.reload();
-      } catch (e) { toast(e.message, 'error', 5000); }
-    };
-  });
 }

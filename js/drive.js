@@ -84,6 +84,51 @@ export async function previewDriveFile(fileId, mimeType) {
   return objUrl;
 }
 
+/* ==================== PREVIEW AMAN (akun pengelola) ========================
+ * Preview dokumen untuk superadmin/tim/penguji/pewawancara melalui aksi
+ * `preview_doc` (POST) pada Apps Script: token dikirim di body (bukan URL),
+ * otorisasi unit divalidasi server-side, isi file dikembalikan sebagai
+ * base64 lalu diubah menjadi Blob URL lokal sesaat (tidak menyimpan file).
+ * Alur akun pelamar (fetchDriveBlob/previewDriveFile) TIDAK diubah.
+ * ========================================================================== */
+
+/** Ambil isi dokumen via aksi preview_doc (POST) -> Blob. */
+export async function fetchDriveBlobSecure(fileId) {
+  const token = await accessToken();
+  const body = new URLSearchParams({ action: 'preview_doc', token, file_id: fileId });
+  let resp;
+  try {
+    resp = await fetch(scriptUrl(), { method: 'POST', body });
+  } catch {
+    throw new Error('Tidak dapat menghubungi server dokumen. Periksa koneksi internet Anda.');
+  }
+  const text = await resp.text();
+  let out;
+  try { out = JSON.parse(text); } catch {
+    throw new Error('Server dokumen memberi jawaban tidak valid. Pastikan deployment Apps Script "Anyone" & versi baru sudah di-deploy.');
+  }
+  if (!out.ok) throw new Error(out.error || 'Gagal mengambil dokumen.');
+  const bin = atob(out.data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: out.mime || 'application/octet-stream' });
+}
+
+/**
+ * Preview dokumen untuk akun pengelola -> object URL sesaat.
+ * @returns {url, blob} - pemanggil wajib revokeObjectURL saat ditutup.
+ */
+export async function previewDriveFileSecure(fileId) {
+  const blob = await fetchDriveBlobSecure(fileId);
+  return { url: URL.createObjectURL(blob), blob };
+}
+
+/** Unduh dokumen (akun pengelola) dengan nama aslinya. */
+export async function downloadDriveFileSecure(fileId, fileName) {
+  const blob = await fetchDriveBlobSecure(fileId);
+  downloadBlob(blob, fileName || 'dokumen');
+}
+
 export function downloadBlob(blob, fileName) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

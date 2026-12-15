@@ -5,8 +5,14 @@ import { num } from '../../format.js';
 import { TONES } from '../../constants.js';
 
 export async function render(root, ctx) {
-  root.appendChild(pageHead('Dashboard Monitoring',
-    'Statistik real-time keseluruhan proses rekrutmen. Data diambil langsung dari Supabase.',
+  const isSuper = ctx?.role === 'superadmin';
+  const unitInfo = isSuper
+    ? 'Akses penuh seluruh unit & seluruh proses rekrutmen.'
+    : (ctx?.units?.length
+        ? `Statistik terbatas pada unit penugasan Anda: <b>${ctx.units.join(', ')}</b>.`
+        : 'Belum ada unit penugasan — data kosong sampai Superadmin menetapkan unit Anda.');
+  root.appendChild(pageHead(isSuper ? 'Dashboard Superadmin' : 'Dashboard Monitoring',
+    'Statistik real-time proses rekrutmen. ' + unitInfo,
     `<button class="btn btn-outline btn-sm" id="refresh-stats">Muat Ulang</button>`));
   const box = el('<div></div>');
   root.appendChild(box);
@@ -18,6 +24,11 @@ export async function render(root, ctx) {
     try {
       const s = await teamDashboardStats();
       box.innerHTML = '';
+      if (!s.is_superadmin && (!s.units || !s.units.length)) {
+        box.appendChild(el(`<div class="alert alert-warn"><b>Belum ada unit penugasan.</b>
+          Statistik dan data rekrutmen akan terkunci sampai Superadmin menetapkan unit penugasan akun Anda
+          (menu Manajemen Pengguna &gt; kolom Unit Penugasan).</div>`));
+      }
 
       // statistik utama
       const g1 = el('<div class="grid grid-4"></div>');

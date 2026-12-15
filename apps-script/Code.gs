@@ -1,19 +1,24 @@
 /**
  * ============================================================================
- * SIREK - Google Apps Script: Proxy Drive + Jembatan Supabase Admin API
+ * SIREK - Google Apps Script: Proxy Drive + Jembatan Supabase Admin API  (v3)
  * ============================================================================
  * Peran:
  *   1) Perantara upload / preview / download dokumen ke Google Drive.
+ *      PREVIEW BERBASIS OTORISASI UNIT: penguji/pewawancara/tim hanya dapat
+ *      membuka dokumen pelamar pada unit penugasannya (validasi server-side
+ *      melalui tabel user_units + applications + formations di Supabase).
  *   2) Jembatan server-side untuk operasi autentikasi administratif
  *      (reset password, buat akun, ubah email, status akun, hapus akun).
  *      Semua request divalidasi token Supabase + peran pengguna di sisi server.
  *      SERVICE ROLE KEY hanya hidup di sini (Script Properties) - tidak pernah
  *      dikirim ke frontend.
  *
- * CARA DEPLOY / PEMBARUAN:
- * 1. Buka https://script.google.com > proyek SIREK > ganti seluruh kode dengan
- *    file ini.
- * 2. Script Properties (Project Settings > Script Properties):
+ * PENTING DEPLOY (agar 403 tidak terjadi):
+ *   Deploy > New deployment / Manage deployments > Web app >
+ *   "Who has access" WAJIB "Anyone" (bukan "Only myself").
+ *   Setiap kali kode diubah: Manage deployments > Edit > Version: New version.
+ *
+ * Script Properties (Project Settings > Script Properties):
  *      SUPABASE_URL          = https://xxxx.supabase.co
  *      SUPABASE_ANON_KEY     = (anon public key)
  *      SUPABASE_SERVICE_KEY  = (service role key - RAHASIA, hanya di sini!)
@@ -24,10 +29,15 @@
  *                              application/vnd.ms-excel,
  *                              application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
  *      MAX_FILE_MB           = 5
+ *      MAX_PREVIEW_MB        = 15   (opsional; batas ukuran file preview)
  *      DEFAULT_RESET_PASSWORD = @sirek2026   (opsional; password sementara hasil reset)
- * 3. Deploy > Manage deployments > pilih deployment yang ada > Edit (ikon pensil)
- *    > Version: New version > Deploy  ->  URL /exec TETAP SAMA.
- *    (atau New deployment lalu perbarui APPS_SCRIPT_URL di js/config.js)
+ *
+ * CARA DEPLOY / PEMBARUAN:
+ * 1. Buka https://script.google.com > proyek SIREK > ganti seluruh kode dengan
+ *    file ini.
+ * 2. Pastikan seluruh Script Properties di atas terisi (jalankan testSetup).
+ * 3. Deploy > Manage deployments > Edit (ikon pensil) > Version: New version >
+ *    Deploy -> URL /exec TETAP SAMA.
  * 4. Salin URL /exec ke js/config.js (APPS_SCRIPT_URL) bila URL berubah.
  */
 
@@ -185,6 +195,60 @@ function guardLastSuperadmin_(target, newRole, newStatus) {
   if (n < 1) throw new Error('Proteksi: hanya tersisa satu Superadmin aktif. Angkat Superadmin lain terlebih dahulu.');
 }
 
+/* ==================== OTORISASI DOKUMEN BERBASIS UNIT ====================== */
+
+/** Unit penugasan satu pengguna dari tabel user_units (server-side). */
+function userUnits_(userId) {
+  var r = rest_('GET', '/rest/v1/user_units?user_id=eq.' + userId + '&select=unit_name');
+  if (r.code !== 200) return [];
+  return (r.body || []).map(function (u) { return u.unit_name; });
+}
+
+/**
+ * Apakah staff (userId) berhak mengakses dokumen milik applicantId?
+ * Aturan: applicant memiliki >= 1 lamaran pada formasi dengan unit_placement
+ * yang termasuk unit penugasan staff (tabel applications -> formations).
+ */
+function staffCanViewApplicant_(userId, applicantId, units) {
+  if (!units || !units.length) return false;
+  var r = rest_('GET', '/rest/v1/applications?applicant_id=eq.' + applicantId +
+    '&select=formation_id,formations(unit_placement)');
+  if (r.code !== 200) return false;
+  var apps = r.body || [];
+  for (var i = 0; i < apps.length; i++) {
+    var up = apps[i].formations && apps[i].formations.unit_placement;
+    if (up && units.indexOf(up) !== -1) return true;
+  }
+  return false;
+}
+
+/**
+ * Otorisasi akses dokumen (dipakai preview & download).
+ * - pemilik dokumen (pelamar)          : diizinkan
+ * - superadmin                          : diizinkan (semua unit)
+ * - team/examiner/interviewer           : hanya bila ada lamaran pelamar pada
+ *                                         unit penugasannya (user_units)
+ */
+function canAccessDocument_(auth, docRow) {
+  if (!docRow) return { allowed: false, error: 'Dokumen tidak ditemukan di metadata (kemungkinan sudah diganti/dihapus).' };
+  if (docRow.applicant_id === auth.userId) return { allowed: true };
+  if (auth.role === 'superadmin') return { allowed: true };
+  if (auth.role === 'team' || auth.role === 'examiner' || auth.role === 'interviewer') {
+    var units = userUnits_(auth.userId);
+    if (staffCanViewApplicant_(auth.userId, docRow.applicant_id, units)) return { allowed: true };
+    return { allowed: false, error: 'Dokumen ini milik pelamar di luar unit penugasan Anda.' };
+  }
+  return { allowed: false, error: 'Anda tidak berwenang mengakses dokumen ini.' };
+}
+
+/** Ambil baris metadata dokumen berdasarkan drive_file_id. */
+function docRow_(fileId) {
+  var r = rest_('GET', '/rest/v1/applicant_documents?drive_file_id=eq.' + encodeURIComponent(fileId) +
+    '&select=id,applicant_id,file_name,mime_type');
+  var rows = r.body || [];
+  return rows.length ? rows[0] : null;
+}
+
 /* ============================== DRIVE (lama) =============================== */
 
 /** Ambil folder pelamar (buat bila belum ada). */
@@ -207,7 +271,7 @@ function validateFileProps_(mimeType, sizeBytes) {
 
 /* ============================== POST ROUTER ================================ */
 
-/** POST: upload / delete dokumen + aksi admin autentikasi. */
+/** POST: upload / delete / preview dokumen + aksi admin autentikasi. */
 function doPost(e) {
   try {
     var action = e.parameter.action;
@@ -222,7 +286,7 @@ function doPost(e) {
     if (action === 'admin_delete_user')      return adminDeleteUser_(e, auth);
     if (action === 'admin_confirm_email')    return adminConfirmEmail_(e, auth);
 
-    /* ---------- aksi dokumen Google Drive (lama, tetap berjalan) -------- */
+    /* ---------- aksi dokumen Google Drive ------------------------------- */
     if (action === 'upload') {
       var mimeType = e.parameter.mime_type;
       var fileName = e.parameter.file_name || 'dokumen';
@@ -255,7 +319,7 @@ function doPost(e) {
     }
 
     if (action === 'delete') {
-      // hanya pemilik dokumen (pelamar) atau tim/superadmin yang boleh menghapus
+      // hanya pemilik dokumen (pelamar) atau team/superadmin yang boleh menghapus
       var fileId = e.parameter.file_id;
       var r = rest_('GET', '/rest/v1/applicant_documents?drive_file_id=eq.' + encodeURIComponent(fileId) + '&select=applicant_id');
       var rows = r.body || [];
@@ -264,6 +328,37 @@ function doPost(e) {
       if (!allowed) return err_('Tidak berwenang menghapus dokumen ini.');
       try { DriveApp.getFileById(fileId).setTrashed(true); } catch (x) { /* sudah terhapus */ }
       return json_({ ok: true });
+    }
+
+    /* ---------- PREVIEW dokumen (aman, berbasis otorisasi unit) ---------- */
+    if (action === 'preview_doc') {
+      var fid = e.parameter.file_id;
+      if (!fid) return err_('file_id wajib ada.');
+      var drow = docRow_(fid);
+      var chk = canAccessDocument_(auth, drow);
+      if (!chk.allowed) {
+        audit_(auth, 'preview_denied', null, 'applicant_documents', null, { file_id: fid, reason: chk.error });
+        return err_(chk.error);
+      }
+      var maxMB = Number(PROPS.getProperty('MAX_PREVIEW_MB') || 15);
+      var gfile;
+      try { gfile = DriveApp.getFileById(fid); }
+      catch (x) {
+        return err_('Dokumen tidak dapat diakses di Google Drive (ID salah / akun layanan tidak berwenang).');
+      }
+      var gblob = gfile.getBlob();
+      if (gblob.getBytes().length > maxMB * 1024 * 1024) {
+        return err_('Ukuran dokumen melebihi batas preview (' + maxMB + ' MB). Gunakan tombol Unduh.');
+      }
+      audit_(auth, 'preview_document', drow ? drow.applicant_id : null, 'applicant_documents',
+        drow ? drow.id : null, { file_id: fid, mime: gblob.getContentType() });
+      return json_({
+        ok: true,
+        mime: gblob.getContentType() || (drow && drow.mime_type) || 'application/octet-stream',
+        name: (drow && drow.file_name) || gfile.getName() || 'dokumen',
+        size: gblob.getBytes().length,
+        data: Utilities.base64Encode(gblob.getBytes())
+      });
     }
 
     return err_('Action tidak dikenal.');
@@ -276,7 +371,7 @@ function doPost(e) {
 
 /** Reset password akun ke password sementara default (wajib diganti user). */
 function adminResetPassword_(e, auth) {
-  requireAdmin_(auth);
+  requireSuperadmin_(auth);
   var userId = e.parameter.user_id;
   if (!userId) throw new Error('user_id wajib ada.');
   var target = profileRow_(userId);
@@ -307,9 +402,9 @@ function adminResetPassword_(e, auth) {
   return json_({ ok: true, default_password: defaultPass, email: target.email });
 }
 
-/** Buat akun baru langsung aktif (tanpa verifikasi email). */
+/** Buat akun baru langsung aktif (tanpa verifikasi email) - khusus Superadmin. */
 function adminCreateAccount_(e, auth) {
-  requireAdmin_(auth);
+  requireSuperadmin_(auth);
   var email = String(e.parameter.email || '').trim().toLowerCase();
   var password = e.parameter.password;
   var fullName = String(e.parameter.full_name || '').trim();
@@ -319,9 +414,6 @@ function adminCreateAccount_(e, auth) {
   if (!password || password.length < 8) throw new Error('Password minimal 8 karakter.');
   var validRoles = ['applicant', 'team', 'examiner', 'interviewer', 'superadmin'];
   if (validRoles.indexOf(role) === -1) throw new Error('Peran tidak valid.');
-  if (role === 'superadmin' && auth.role !== 'superadmin') {
-    throw new Error('Hanya Superadmin dapat membuat akun Superadmin.');
-  }
 
   var r = adminApi_('POST', '/admin/users', {
     email: email,
@@ -358,9 +450,9 @@ function adminCreateAccount_(e, auth) {
   return json_({ ok: true, user_id: userId });
 }
 
-/** Ubah email/username akun (dengan validasi unik oleh Supabase Auth). */
+/** Ubah email/username akun (khusus Superadmin; validasi unik oleh Supabase Auth). */
 function adminUpdateEmail_(e, auth) {
-  requireAdmin_(auth);
+  requireSuperadmin_(auth);
   var userId = e.parameter.user_id;
   var newEmail = String(e.parameter.email || '').trim().toLowerCase();
   if (!userId || !newEmail) throw new Error('user_id dan email wajib ada.');
@@ -371,7 +463,7 @@ function adminUpdateEmail_(e, auth) {
   var r = adminApi_('PUT', '/admin/users/' + userId, { email: newEmail, email_confirm: true });
   if (r.code !== 200) throw new Error(apiError_(r, 'Gagal mengubah email.'));
   var pr = rest_('PATCH', '/rest/v1/profiles?id=eq.' + userId, { email: newEmail });
-  if (pr.code !== 200) throw new Error(apiError_(pr, 'Email Auth berubah, gagal memperbarui profil.'));
+  if (pr.code !== 200) throw new Error(apiError_(r, 'Email Auth berubah, gagal memperbarui profil.'));
 
   audit_(auth, 'admin_change_email', userId, 'profiles', userId, {
     before: { email: target.email },
@@ -381,7 +473,7 @@ function adminUpdateEmail_(e, auth) {
   return json_({ ok: true });
 }
 
-/** Status akun: sinkronisasi ban/unban di Supabase Auth (DB ditulis via RPC). */
+/** Status akun: tim hanya untuk akun pelamar; non-pelamar wajib Superadmin. */
 function adminSetStatus_(e, auth) {
   requireAdmin_(auth);
   var userId = e.parameter.user_id;
@@ -392,6 +484,9 @@ function adminSetStatus_(e, auth) {
   }
   var target = profileRow_(userId);
   if (!target) throw new Error('Pengguna tidak ditemukan.');
+  if (auth.role !== 'superadmin' && target.role !== 'applicant') {
+    throw new Error('Hanya Superadmin yang dapat mengubah status akun non-pelamar.');
+  }
   guardLastSuperadmin_(target, target.role, status);
 
   // inactive -> ban di Supabase Auth (login ditolak langsung);
@@ -450,7 +545,7 @@ function adminConfirmEmail_(e, auth) {
 
 /* ============================== GET ROUTER ================================= */
 
-/** GET: download / preview file (hanya yang berwenang). Query: ?action=download&token=..&file_id=.. */
+/** GET: download / preview file (hanya yang berwenang, otorisasi unit). */
 function doGet(e) {
   try {
     var auth = verifyToken_(e.parameter.token);
@@ -460,15 +555,16 @@ function doGet(e) {
     var fileId = e.parameter.file_id;
     if (!fileId) return err_('file_id wajib ada.');
 
-    // validasi kepemilikan dokumen lewat metadata Supabase (server-side)
-    var r = rest_('GET', '/rest/v1/applicant_documents?drive_file_id=eq.' + encodeURIComponent(fileId) + '&select=applicant_id,verification_status');
-    var rows = r.body || [];
-    var row = rows.length ? rows[0] : null;
+    // validasi kepemilikan + unit lewat metadata Supabase (server-side)
+    var drow = docRow_(fileId);
+    var chk = canAccessDocument_(auth, drow);
+    if (!chk.allowed) return err_(chk.error);
 
-    var allowed = auth.role === 'team' || auth.role === 'superadmin' || (row && row.applicant_id === auth.userId);
-    if (!allowed) return err_('Anda tidak berwenang mengakses dokumen ini.');
-
-    var file = DriveApp.getFileById(fileId);
+    var file;
+    try { file = DriveApp.getFileById(fileId); }
+    catch (x) {
+      return err_('Dokumen tidak dapat diakses di Google Drive (ID salah / akun layanan tidak berwenang).');
+    }
     var out = ContentService.createBlobOutput(file.getBlob())
       .setMimeType(file.getBlob().getContentType());
     return out;
@@ -494,12 +590,12 @@ function testSetup() {
   var p = PropertiesService.getScriptProperties();
   var names = ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_KEY',
                'DRIVE_ROOT_FOLDER_ID', 'ALLOWED_MIME', 'MAX_FILE_MB',
-               'DEFAULT_RESET_PASSWORD'];
+               'MAX_PREVIEW_MB', 'DEFAULT_RESET_PASSWORD'];
   var vals = {};
   for (var i = 0; i < names.length; i++) {
     var v = p.getProperty(names[i]);
     vals[names[i]] = v;
-    var masked = v ? String(v).substring(0, 12) + '\u2026 (' + String(v).length + ' karakter)' : '(KOSONG!)';
+    var masked = v ? String(v).substring(0, 12) + '\u2026 (' + String(v).length + ' karakter)' : '(opsional / KOSONG)';
     chk('Property ' + names[i], !!v, masked);
   }
   // peringatan format umum
@@ -519,6 +615,8 @@ function testSetup() {
     chk('Service key valid (REST /profiles)', r2.code === 200, 'HTTP ' + r2.code + ' ' + String(r2.text).substring(0, 120));
     var r3 = adminApi_('GET', '/admin/users?per_page=1');
     chk('Service key valid (Auth Admin)', r3.code === 200, 'HTTP ' + r3.code + ' ' + String(r3.text).substring(0, 120));
+    var r4 = rest_('GET', '/rest/v1/user_units?select=id&limit=1');
+    chk('Tabel user_units tersedia (migration v3 dijalankan)', r4.code === 200, 'HTTP ' + r4.code);
   } catch (e) {
     chk('Koneksi Supabase', false, e.message);
   }
@@ -529,7 +627,7 @@ function testSetup() {
   } catch (e) {
     chk('Folder Drive root', false, 'ID salah / tidak berwenang');
   }
-  var report = '===== DIAGNOSTIK SIREK =====\n' + out.join('\n');
+  var report = '===== DIAGNOSTIK SIREK v3 =====\n' + out.join('\n');
   Logger.log(report);
   return report;
 }

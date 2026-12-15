@@ -14,9 +14,32 @@ import { supabase, configured, run, errMessage } from './supabase.js';
 import { adminApi } from './admin-api.js';
 
 let cachedProfile = null;
+let cachedUnits = null;          // null = belum dimuat / superadmin (tak dibatasi)
+let unitsLoaded = false;
 
 export function setProfile(p) { cachedProfile = p; }
 export function getProfile() { return cachedProfile; }
+
+/**
+ * Unit penugasan akun (team/examiner/interviewer) dari tabel user_units.
+ * Superadmin tidak dibatasi unit (return null). Pelamar selalu array kosong.
+ */
+export async function getUnits(force = false) {
+  if (unitsLoaded && !force) return cachedUnits;
+  unitsLoaded = true;
+  try {
+    const profile = cachedProfile || (await loadProfile());
+    if (!profile) { cachedUnits = []; return cachedUnits; }
+    if (profile.role === 'superadmin') { cachedUnits = null; return null; }
+    if (profile.role === 'applicant') { cachedUnits = []; return cachedUnits; }
+    const rows = await run(supabase().from('user_units').select('unit_name').eq('user_id', profile.id));
+    cachedUnits = (rows || []).map((r) => r.unit_name).sort((a, b) => a.localeCompare(b, 'id'));
+    return cachedUnits;
+  } catch {
+    cachedUnits = [];
+    return cachedUnits;
+  }
+}
 
 export async function getSession() {
   if (!configured()) return null;

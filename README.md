@@ -55,14 +55,20 @@ sirek/
    **Pendaftaran tanpa verifikasi email**: Authentication → Sign In / Providers →
    matikan **Confirm email**. Sistem tetap berfungsi meski opsi ini menyala —
    akun baru dikonfirmasi otomatis melalui jembatan Admin API (Apps Script).
-5. **Pemulihan darurat** (bila muncul error `permission denied for table ...` / kode 42501
+5. **Upgrade v3 — Unit-Based Access Control (WAJIB untuk fitur unit & preview baru)**:
+   jalankan seluruh isi `supabase/migration_unit_access.sql` → **Run**. Migration additif &
+   idempotent: membuat tabel `user_units` (penugasan unit, maks 4 unit per akun), helper
+   otorisasi unit, RPC penugasan unit (superadmin), pembatasan RLS berbasis unit untuk
+   seluruh tabel seleksi, serta pengetatan hak akses per peran (bank soal CBT & hasil
+   akhir menjadi khusus Superadmin). Data yang sudah ada TIDAK diubah.
+6. **Pemulihan darurat** (bila muncul error `permission denied for table ...` / kode 42501
    saat login atau memuat data): jalankan seluruh isi `supabase/repair_grant.sql` di SQL
    Editor. Script idempotent yang hanya memulihkan hak akses (GRANT) standar Supabase
    tanpa mengubah data — lihat juga baris "Masalah Umum" di bawah.
-6. Authentication → URL Configuration:
+7. Authentication → URL Configuration:
    - **Site URL**: `https://<username>.github.io/<repo>/`
    - **Redirect URLs**: tambahkan URL di atas dan `https://<domain-khusus>` bila pakai custom domain.
-7. Ambil kredensial di **Settings → API**: `Project URL` (SUPABASE_URL) dan `anon public` key (SUPABASE_ANON_KEY).
+8. Ambil kredensial di **Settings → API**: `Project URL` (SUPABASE_URL) dan `anon public` key (SUPABASE_ANON_KEY).
 
 > **Tips verifikasi**: setelah menambah Script Properties, di editor Apps Script pilih
 > fungsi `testSetup` lalu klik **Run** dan buka Execution log — semua baris harus
@@ -86,6 +92,7 @@ sirek/
    | DEFAULT_RESET_PASSWORD | `@sirek2026` (password sementara hasil reset oleh admin) |
    | ALLOWED_MIME | `application/pdf,image/jpeg,image/png,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` |
    | MAX_FILE_MB | `5` |
+   | MAX_PREVIEW_MB | `15` (opsional; batas ukuran dokumen untuk preview) |
 
 4. **Deploy → New deployment → Web app** → Execute as: **Me**; Who has access: **Anyone** → Deploy → salin **URL `/exec`**.
 
@@ -149,6 +156,49 @@ akun tidak dapat mengubah peran/statusnya sendiri; seluruh perubahan tercatat di
 5. Tim memutuskan setiap tahap (kelulusan bertahap, tidak lolos = berhenti), menetapkan **hasil akhir** + publikasi + notifikasi otomatis.
 6. Semua keputusan tercatat di **Log Aktivitas** (audit trail), data diekspor Excel/CSV.
 
+## Unit-Based Access Control (v3)
+
+Unit penugasan ditetapkan **Superadmin** melalui menu **Manajemen Pengguna** (kolom
+**Unit Penugasan**). Nama unit diambil dari **master unit** = kolom *Unit Penempatan*
+pada tabel formasi — tidak ada daftar unit duplikat/hardcode.
+
+- Setiap akun tim/penguji/pewawancara mendapat **1–4 unit**; akun pelamar tidak
+  menggunakan unit internal; Superadmin tidak dibatasi unit.
+- Perubahan unit/role **langsung berlaku**: RLS membatasi data lamaran/dokumen/nilai,
+  dan Apps Script membatasi preview dokumen ke unit yang sama.
+- Setiap perubahan penugasan tercatat di **audit log** (activity_logs).
+- Akun nonaktif/ditangguhkan kehilangan akses database dan dokumen secara otomatis.
+
+### Matriks Hak Akses
+
+| Kemampuan | Superadmin | Tim Rekrutmen | Penguji | Pewawancara |
+| --- | --- | --- | --- | --- |
+| Lihat pelamar & dokumen unitnya | semua unit | unit penugasan | unit penugasan | unit penugasan |
+| Verifikasi administrasi & keputusan tahap 2 | ya | ya (unitnya) | tidak | tidak |
+| Keputusan tahap 3–6 | ya | tidak | tidak | tidak |
+| Penilaian skill | ya (jalankan tugas penguji) | tidak | ya (unitnya) | tidak |
+| Penilaian wawancara | ya (jalankan tugas pewawancara) | tidak | tidak | ya (unitnya) |
+| Bank soal CBT & publikasi nilai CBT | ya | tidak | tidak | tidak |
+| Penetapan hasil akhir | ya | tidak | tidak | tidak |
+| Manajemen pengguna, role, unit, reset password | ya | tidak | tidak | tidak |
+| Formasi, pengumuman, jadwal, rekap, export | ya | ya (data pelamar unitnya) | tidak | tidak |
+| Log aktivitas | seluruh log | log terkait dirinya & akun pelamar | — | — |
+
+## Preview Dokumen (v3)
+
+- Akun pelamar: preview dokumen miliknya tetap seperti sebelumnya (GET download) —
+  **tidak ada perubahan** pada modul pelamar.
+- Akun pengelola (superadmin/tim/penguji/pewawancara): tombol **Preview** membuka dialog
+  profesional dengan indikator loading, pesan kesalahan, tombol **Muat Ulang (retry)**,
+  **Buka Tab Baru**, dan **Unduh**. Mendukung PDF, JPG/JPEG, PNG (format lain ditawarkan
+  unduh). Responsif untuk desktop, tablet, dan smartphone.
+- Isi dokumen diambil lewat aksi **`preview_doc`** (POST) pada Apps Script: token Supabase
+  dikirim di body, peran & unit pengguna divalidasi **server-side** (tabel `user_units`),
+  file dikirim sebagai base64 lalu menjadi Blob URL sementara di peramban — file Drive
+  **tidak dijadikan publik** dan kredensial tidak pernah menyentuh frontend.
+- Bila preview gagal: pastikan migration v3 sudah dijalankan, deployment Apps Script
+  versi **baru** (kode v3), dan *Who has access* = **Anyone**.
+
 ## Keamanan
 
 - Supabase Auth + RBAC (5 peran: pelamar, tim, penguji, pewawancara, superadmin) + **RLS pada seluruh 32 tabel** (default deny).
@@ -200,6 +250,8 @@ dari menu **Manajemen Pengguna**.
 | "Konfigurasi diperlukan" / mode pratinjau | Isi `js/config.js` lalu muat ulang |
 | Login gagal "permission denied for table profiles" (42501) | Jalankan `supabase/repair_grant.sql` di SQL Editor Supabase; tidak perlu deploy ulang frontend |
 | Upload dokumen: "Apps Script belum dikonfigurasi (Script Properties)" | Isi 7 Script Properties di proyek Apps Script yang URL /exec-nya sama dengan `APPS_SCRIPT_URL`; verifikasi dengan `testSetup` |
+| Preview dokumen gagal / 403 / jawaban bukan JSON | Pastikan *Who has access* deployment = **Anyone**, kode `Code.gs` v3 sudah **New version**, dan migration v3 (tabel `user_units`) sudah dijalankan |
+| Tombol Unit: "unit tidak ada di master" | Nama unit diambil dari kolom *Unit Penempatan* formasi; lengkapi dulu di menu Kelola Formasi |
 | "ctx is not defined" saat menyimpan formasi/jadwal/pengumuman/bank soal | Gunakan file `js/pages/team/` dari paket ini (sudah diperbaiki); hard refresh Ctrl+F5 |
 | Upload gagal "Tipe file tidak diizinkan" | Cek `ALLOWED_MIME` (tulis SATU baris) & `MAX_FILE_MB` di Script Properties Apps Script |
 | Tes CBT "Bank soal kosong" | Tambah soal di menu Bank Soal CBT (min. sesuai jumlah yang diacak) |

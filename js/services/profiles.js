@@ -54,7 +54,7 @@ export async function sendPasswordReset(email) {
  * search (nama/email), role, status akun, rentang tanggal registrasi.
  */
 export async function listAllUsers(page, perPage, { search = '', role = '', status = '', dateFrom = '', dateTo = '' } = {}) {
-  let s = supabase().from('profiles').select('*', { count: 'exact' })
+  let s = supabase().from('profiles').select('*, user_units(unit_name)', { count: 'exact' })
     .order('created_at', { ascending: false });
   if (role) s = s.eq('role', role);
   if (status) s = s.eq('account_status', status);
@@ -131,4 +131,26 @@ export async function listExaminers() {
 
 export async function listInterviewers() {
   return run(supabase().from('profiles').select('id, full_name, email, interviewers (employee_no, expertise, is_active)').eq('role', 'interviewer'));
+}
+
+/* ---------- unit penugasan (unit-based access control) ---------- */
+
+/** Daftar unit master dari tabel formasi (bukan daftar hardcode). */
+export async function listMasterUnits() {
+  return run(supabase().rpc('list_master_units'));
+}
+
+/** Unit penugasan satu akun (RPC: diri sendiri atau superadmin). */
+export async function getUserUnits(userId) {
+  return run(supabase().rpc('admin_get_user_units', { p_user_id: userId }));
+}
+
+/** Tetapkan unit penugasan akun (superadmin; maksimal 4, dari master unit). */
+export async function setUserUnits(userId, units) {
+  return run(supabase().rpc('admin_set_user_units', { p_user_id: userId, p_units: units || [] }));
+}
+
+/** Baca seluruh penugasan unit (halaman manajemen pengguna). */
+export async function listAllUserUnits() {
+  return run(supabase().from('user_units').select('user_id, unit_name'));
 }

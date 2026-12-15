@@ -5,7 +5,7 @@
  * akun yang dinonaktifkan/ditangguhkan segera keluar dari sistem.
  */
 import { isConfigured } from './config.js';
-import { getSession, loadProfile, logout, mustChangePassword } from './auth.js';
+import { getSession, loadProfile, logout, mustChangePassword, getUnits } from './auth.js';
 import { start } from './router.js';
 import { icon, toast } from './ui.js';
 import { renderForcedPasswordChange } from './password.js';
@@ -87,7 +87,11 @@ async function revalidateSession() {
     return;
   }
 
-  await start({ profile, role: profile.role, userId: profile.id });
+  // UI admin premium hanya untuk akun pengelola; tampilan pelamar tetap asli
+  document.body.classList.toggle('mode-admin', profile.role !== 'applicant');
+
+  const units = await getUnits(true);
+  await start({ profile, role: profile.role, userId: profile.id, units });
 
   if (profile.account_status === 'suspended') suspendedBanner();
 

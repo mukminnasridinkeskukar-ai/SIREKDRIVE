@@ -83,6 +83,11 @@ export async function getInterviewerAssignments() {
   return run(supabase().rpc('get_interviewer_assignments'));
 }
 
+/** Detail peserta untuk penguji/pewawancara/superadmin: biodata + metadata dokumen. */
+export async function getAssessmentDetail(applicationId) {
+  return run(supabase().rpc('get_assessment_detail', { p_application_id: applicationId }));
+}
+
 export async function upsertSkillAssessment(assignmentId, score, notes, recommendation) {
   return run(supabase().rpc('upsert_skill_assessment', {
     p_assignment_id: assignmentId, p_score: score,

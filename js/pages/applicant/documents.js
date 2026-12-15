@@ -13,7 +13,7 @@ import { validateFile } from '../../validation.js';
 
 export async function render(root, ctx) {
   root.appendChild(pageHead('Dokumen Persyaratan',
-    'Lengkapi Dokumen sesuai dengan persyaratan yang telah ditetapkan.'));
+    'File tersimpan di Google Drive resmi panitia (privat). Supabase hanya menyimpan metadata.'));
   const box = el('<div></div>');
   root.appendChild(box);
   box.appendChild(loading());
@@ -23,7 +23,7 @@ export async function render(root, ctx) {
     box.innerHTML = '';
 
     // daftar dokumen wajib dari formasi yang dilamar
-    const required = new Set(['foto']);
+    const required = new Set(['ktp']);
     apps.forEach((a) => (a.formations?.required_documents || []).forEach((r) => required.add(r)));
 
     const missing = [...required].filter((t) => !docs.find((d) => d.doc_type === t));
@@ -47,8 +47,8 @@ export async function render(root, ctx) {
     // unggah dokumen tambahan
     const addCard = el(`<div class="doc-card" style="border-style:dashed;text-align:center">
       <div class="doc-icon" style="margin:0 auto 10px">+</div>
-      <div class="strong">Unggah Dokumen Lainnya dalam satu file pdf</div>
-      <div class="small muted mb-8">KTP, STR, Ijazah, Transkrip Nilai, Surat Lamaran Yang ditujukan ke Unit Penetapan/Pendayaguna, Sertifikat Keahlian.</div>
+      <div class="strong">Unggah Dokumen Lain</div>
+      <div class="small muted mb-8">Sertifikat, surat referensi, atau dokumen pendukung lainnya.</div>
       <button class="btn btn-outline btn-sm" id="add-doc-btn">Pilih File</button>
       <input type="file" class="hidden" id="add-doc-input" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx" />
     </div>`);

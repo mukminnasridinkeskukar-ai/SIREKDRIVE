@@ -66,15 +66,17 @@ export const ROUTES = {
   '/hasil-akhir': { roles: ['applicant', 'superadmin'], title: 'Hasil Akhir', icon: 'award', render: ApplicantFinal.render },
 
   // Tim Rekrutmen (+ superadmin)
-  '/pengguna': { roles: ['team', 'superadmin'], title: 'Manajemen Pengguna', icon: 'shield', render: TeamUsers.render },
+  // Manajemen pengguna & bank soal CBT: KHUSUS Superadmin (matriks hak akses)
+  '/pengguna': { roles: ['superadmin'], title: 'Manajemen Pengguna', icon: 'shield', render: TeamUsers.render },
   '/akun': { roles: ['team', 'superadmin'], title: 'Akun Pelamar', icon: 'users', render: TeamApplicants.render },
   '/verifikasi': { roles: ['team', 'superadmin'], title: 'Verifikasi Administrasi', icon: 'doccheck', render: TeamVerification.render },
   '/jadwal': { roles: ['team', 'superadmin'], title: 'Jadwal Seleksi', icon: 'calendar', render: TeamSchedules.render },
-  '/bank-soal': { roles: ['team', 'superadmin'], title: 'Bank Soal CBT', icon: 'clipboard', render: TeamQuestionBank.render },
+  '/bank-soal': { roles: ['superadmin'], title: 'Bank Soal CBT', icon: 'clipboard', render: TeamQuestionBank.render },
   '/rekap': { roles: ['team', 'superadmin'], title: 'Rekapitulasi Nilai', icon: 'chart', render: TeamRekap.render },
   '/kelola-formasi': { roles: ['team', 'superadmin'], title: 'Kelola Formasi', icon: 'building', render: TeamFormations.render },
   '/kelola-pengumuman': { roles: ['team', 'superadmin'], title: 'Kelola Pengumuman', icon: 'bell', render: TeamAnnouncements.render },
-  '/keputusan-akhir': { roles: ['team', 'superadmin'], title: 'Hasil Akhir', icon: 'award', render: TeamResults.render },
+  // penetapan hasil akhir: khusus Superadmin (tim tidak berwenang)
+  '/keputusan-akhir': { roles: ['superadmin'], title: 'Hasil Akhir', icon: 'award', render: TeamResults.render },
   '/export': { roles: ['team', 'superadmin'], title: 'Export Data', icon: 'download', render: TeamExports.render },
   '/log': { roles: ['team', 'superadmin'], title: 'Log Aktivitas', icon: 'shield', render: TeamLogs.render },
   '/pengaturan': { roles: ['team', 'superadmin'], title: 'Pengaturan Sistem', icon: 'settings', render: TeamSettings.render },
@@ -108,10 +110,11 @@ export const MENUS = {
       { path: '/hasil-akhir', label: 'Hasil Akhir', icon: 'award' }
     ] }
   ],
+  // TIM REKRUTMEN: hanya unit penugasannya. Tanpa: bank soal CBT, hasil akhir,
+  // manajemen pengguna (matriks hak akses v3).
   team: [
     { section: 'Utama', items: [{ path: '/dashboard', label: 'Dashboard Monitoring', icon: 'dashboard' }] },
     { section: 'Manajemen', items: [
-      { path: '/pengguna', label: 'Manajemen Pengguna', icon: 'shield' },
       { path: '/akun', label: 'Akun Pelamar', icon: 'users' },
       { path: '/kelola-formasi', label: 'Formasi & Lowongan', icon: 'building' },
       { path: '/kelola-pengumuman', label: 'Pengumuman', icon: 'bell' }
@@ -119,9 +122,7 @@ export const MENUS = {
     { section: 'Seleksi', items: [
       { path: '/verifikasi', label: 'Verifikasi Administrasi', icon: 'doccheck' },
       { path: '/jadwal', label: 'Jadwal Seleksi', icon: 'calendar' },
-      { path: '/bank-soal', label: 'Bank Soal CBT', icon: 'clipboard' },
-      { path: '/rekap', label: 'Rekapitulasi Nilai', icon: 'chart' },
-      { path: '/keputusan-akhir', label: 'Hasil Akhir', icon: 'award' }
+      { path: '/rekap', label: 'Rekapitulasi Nilai', icon: 'chart' }
     ] },
     { section: 'Sistem', items: [
       { path: '/export', label: 'Export Data', icon: 'download' },
@@ -177,10 +178,17 @@ export const MENUS = {
 };
 
 /* ---------- chrome ---------- */
-function buildSidebar(role) {
+function unitChipsHTML(units) {
+  if (units === null) return '<div class="unit-chips"><span class="unit-chip all">Seluruh Unit (Akses Penuh)</span></div>';
+  if (!units || !units.length) return '<div class="unit-chips"><span class="unit-chip none">Belum ada unit penugasan</span></div>';
+  return `<div class="unit-chips">${units.map((u) => `<span class="unit-chip" title="${u}">${u}</span>`).join('')}</div>`;
+}
+
+function buildSidebar(role, units) {
   const sb = document.getElementById('sidebar');
   const profile = getProfile();
   const roleLabel = ROLES[role] || role;
+  const admin = role !== 'applicant';
   sb.innerHTML = `
     <div class="brand">
       <div class="brand-logo">${icon('activity')}</div>
@@ -190,6 +198,7 @@ function buildSidebar(role) {
       </div>
     </div>
     <div class="nav-role">${roleLabel}</div>
+    ${admin ? unitChipsHTML(units) : ''}
     <div class="nav-scroll">${MENUS[role].map((sec) => `
       <div class="nav-section">${sec.section}</div>
       <nav class="nav-menu">
@@ -200,7 +209,7 @@ function buildSidebar(role) {
       </nav>`).join('')}
     </div>
     <div class="sidebar-foot">
-      ${CONFIG.AGENCY}<br>SIREK v1.0 &bull; Supabase + Google Drive
+      ${CONFIG.AGENCY}<br>SIREK v3.0 &bull; Supabase + Google Drive
     </div>`;
 
   // penyesuaian label rute yang sama antar modul tim
@@ -213,14 +222,23 @@ function buildSidebar(role) {
 function buildTopbar(ctx) {
   const tb = document.getElementById('topbar');
   const profile = getProfile();
+  const admin = ctx.role !== 'applicant';
   const ini = (profile?.full_name || profile?.email || '?').split(/\s+/).slice(0, 2)
     .map((w) => (w[0] || '').toUpperCase()).join('');
+  const topUnits = admin && ctx.units
+    ? `<div class="topbar-units"><span class="tu-label">Unit:</span>${ctx.units.length
+        ? ctx.units.map((u) => `<span class="tu-chip" title="${u}">${u}</span>`).join('')
+        : '<span class="tu-chip">Belum ditugaskan</span>'}</div>`
+    : admin && ctx.units === null
+      ? '<div class="topbar-units"><span class="tu-label">Unit:</span><span class="tu-chip all">Seluruh Unit</span></div>'
+      : '';
   tb.innerHTML = `
     <button class="menu-btn" id="menu-btn" aria-label="Menu">${icon('dashboard')}</button>
     <div class="grow">
       <div class="topbar-title" id="tb-title">Dashboard</div>
       <div class="topbar-sub" id="tb-sub">${CONFIG.AGENCY}</div>
     </div>
+    ${topUnits}
     <div class="dropdown" id="notif-dd">
       <button class="notif-btn" id="notif-btn" aria-label="Notifikasi">
         ${icon('bell')}<span class="notif-dot hidden" id="notif-dot">0</span>
@@ -354,7 +372,7 @@ let started = false;
 export async function start(ctx) {
   if (started) return;
   started = true;
-  buildSidebar(ctx.role);
+  buildSidebar(ctx.role, ctx.units);
   buildTopbar(ctx);
   window.addEventListener('hashchange', () => render(ctx));
   if (!window.location.hash) window.location.hash = '#/dashboard';

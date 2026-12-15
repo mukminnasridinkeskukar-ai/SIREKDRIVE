@@ -1,16 +1,20 @@
 /**
- * SIREK - Lembar penilaian tes skill (penguji).
- * Hanya peserta yang ditugaskan; NIK disamarkan; nilai dikirim via RPC dan
- * penguji tidak dapat mengubah data lamaran/biodata/hasil penguji lain.
+ * SIREK v3 - Lembar penilaian tes skill (penguji).
+ * Hanya peserta yang ditugaskan dan berada di unit penugasan penguji (server-side).
+ * NIK disamarkan. Detail peserta menyediakan biodata + preview dokumen (validasi
+ * unit di Apps Script). Penguji tidak dapat mengubah data lamaran/biodata/hasil
+ * penguji lain, dan tidak dapat melakukan verifikasi administrasi.
  */
-import { pageHead, el, toast, badge, loading, errorState, emptyState, confirmDialog, infoList, setBtnLoading } from '../../ui.js';
-import { getExaminerAssignments } from '../../services/applications.js';
-import { upsertSkillAssessment } from '../../services/applications.js';
-import { datetimeID } from '../../format.js';
+import { pageHead, el, toast, badge, loading, errorState, emptyState, confirmDialog, infoList, setBtnLoading, drawer } from '../../ui.js';
+import { getExaminerAssignments, getAssessmentDetail, upsertSkillAssessment } from '../../services/applications.js';
+import { openDocPreview } from '../../preview.js';
+import { datetimeID, fileSize, num } from '../../format.js';
+import { docTypeName } from '../../constants.js';
 
 export async function render(root, ctx) {
   root.appendChild(pageHead('Lembar Penilaian Tes Skill',
-    'Input nilai (0-100), catatan hasil pengujian, dan rekomendasi. Hasil terkirim langsung ke database.'));
+    'Input nilai (0-100), catatan hasil pengujian, dan rekomendasi. Hasil terkirim langsung ke database.',
+    unitBadge(ctx)));
   const box = el('<div></div>');
   root.appendChild(box);
   box.appendChild(loading());
@@ -19,16 +23,19 @@ export async function render(root, ctx) {
     const assignments = (await getExaminerAssignments()) || [];
     box.innerHTML = '';
     if (!assignments.length) return box.appendChild(emptyState('clipboard', 'Belum ada penugasan',
-      'Anda akan menerima daftar peserta setelah Tim Rekrutmen menugaskan Anda.'));
+      'Anda akan menerima daftar peserta setelah Tim Rekrutmen/Superadmin menugaskan Anda pada unit formasi terkait.'));
 
     assignments.forEach((a) => {
       const asmt = a.assessment;
       const card = el(`<div class="app-card">
         <div class="flex-between wrap mb-8">
           <h3>${a.applicant_name} <span class="badge badge-teal">${a.participant_no}</span></h3>
-          ${asmt?.submitted_at ? badge('graded') : badge('pending')}
+          <div class="flex gap-8">
+            <button class="btn btn-outline btn-sm" data-detail="${a.assignment_id}">Detail Peserta</button>
+            ${asmt?.submitted_at ? badge('graded') : badge('pending')}
+          </div>
         </div>
-        <div class="small muted mb-12">${a.formation_name || '-'} &bull; ${a.skill_kind || '-'} &bull; NIK ${a.nik_masked || '-'}<br>
+        <div class="small muted mb-12">${a.formation_name || '-'}${a.formation_unit ? ' &bull; Unit: ' + a.formation_unit : ''} &bull; ${a.skill_kind || '-'} &bull; NIK ${a.nik_masked || '-'}<br>
           Jadwal: ${datetimeID(a.scheduled_at)} ${a.location ? ' &bull; ' + a.location : ''}</div>
         ${a.instructions ? `<div class="alert alert-info small">${a.instructions}</div>` : ''}
       </div>`);
@@ -57,6 +64,7 @@ export async function render(root, ctx) {
       card.appendChild(form);
       box.appendChild(card);
 
+      card.querySelector(`[data-detail="${a.assignment_id}"]`).onclick = () => openAssessmentDetail(a.application_id, a);
       card.querySelector(`[data-save="${a.assignment_id}"]`).onclick = async (e) => {
         const btn = e.currentTarget;
         const score = card.querySelector(`#sc-${a.assignment_id}`).value;
@@ -83,4 +91,88 @@ export async function render(root, ctx) {
     box.innerHTML = '';
     box.appendChild(errorState(e.message, () => render(root, ctx)));
   }
+}
+
+/** Chip unit penugasan untuk header halaman. */
+function unitBadge(ctx) {
+  if (!ctx) return '';
+  if (ctx.units === null) return '<span class="unit-counter">Akses penuh (Superadmin)</span>';
+  if (!ctx.units?.length) return '';
+  return `<span class="unit-counter">${ctx.units.length} unit: ${ctx.units.slice(0, 2).join(', ')}${ctx.units.length > 2 ? '…' : ''}</span>`;
+}
+
+/** Drawer detail peserta: biodata + dokumen (preview via Apps Script). */
+export async function openAssessmentDetail(applicationId, assign) {
+  const d = drawer('Detail Peserta');
+  d.body.appendChild(loading('Memuat detail peserta…'));
+  let det;
+  try {
+    det = await getAssessmentDetail(applicationId);
+  } catch (e) {
+    d.body.innerHTML = '';
+    d.body.appendChild(errorState(e.message));
+    return;
+  }
+  d.body.innerHTML = '';
+
+  const bio = det.biodata || {};
+  const prof = det.profile || {};
+  const app = det.application || {};
+  const form = det.formation || {};
+
+  d.body.appendChild(el(`<div class="flex-between wrap mb-8">
+    <h3>${prof.full_name || '-'}</h3>
+    <span class="badge badge-teal">${app.participant_no || '-'}</span>
+  </div>`));
+  d.body.appendChild(infoList([
+    ['Formasi', `${form.code || '-'} - ${form.name || '-'}`],
+    ['Unit Penempatan', form.unit || '-'],
+    ['Profesi', form.profession || '-'],
+    ['Email', prof.email || '-'],
+    ['NIK (disamarkan)', bio.nik_masked || '-'],
+    ['TTL', `${bio.place_of_birth || '-'}${bio.date_of_birth ? ', ' + datetimeID(bio.date_of_birth) : ''}`],
+    ['Jenis Kelamin', bio.gender === 'L' ? 'Laki-laki' : bio.gender === 'P' ? 'Perempuan' : '-'],
+    ['Pendidikan', `${bio.education_level || '-'} - ${bio.major || '-'} (${bio.institution || '-'})`],
+    ['Profesi / STR', `${bio.profession || '-'}${bio.str_number ? ' &bull; STR ' + bio.str_number : ''}`],
+    ['Pengalaman', bio.work_experience || '-']
+  ]));
+
+  if (assign) {
+    d.body.appendChild(el(`<h3 class="mt-16">Jadwal ${assign.skill_kind ? 'Tes Skill' : 'Penugasan'}</h3>`));
+    d.body.appendChild(infoList([
+      ['Jenis', assign.skill_kind || '-'],
+      ['Jadwal', datetimeID(assign.scheduled_at)],
+      ['Lokasi', assign.location || '-'],
+      ['Instruksi', assign.instructions || '-']
+    ]));
+  }
+
+  d.body.appendChild(el('<h3 class="mt-16">Dokumen Pelamar</h3>'));
+  const docs = det.documents || [];
+  if (!docs.length) {
+    d.body.appendChild(el('<div class="alert alert-warn">Belum ada dokumen diunggah pelamar.</div>'));
+  } else {
+    const list = el('<div class="doc-list"></div>');
+    for (const doc of docs) {
+      const item = el(`<div class="doc-item">
+        <div class="di-icon">${/pdf/i.test(doc.mime_type) ? 'PDF' : /image/i.test(doc.mime_type) ? 'IMG' : 'DOC'}</div>
+        <div class="di-meta">
+          <div class="di-name">${docTypeName(doc.doc_type)}</div>
+          <div class="di-sub">${doc.file_name} &bull; ${fileSize(doc.file_size)}</div>
+        </div>
+        ${badge(doc.verification_status)}
+        <button class="btn btn-outline btn-sm">Preview</button>
+      </div>`);
+      item.querySelector('button').onclick = () => openDocPreview({
+        fileId: doc.drive_file_id,
+        fileName: doc.file_name,
+        mimeType: doc.mime_type,
+        title: docTypeName(doc.doc_type)
+      });
+      list.appendChild(item);
+    }
+    d.body.appendChild(list);
+    d.body.appendChild(el('<div class="small muted mt-8">Preview dokumen divalidasi unit penugasan Anda oleh server panitia.</div>'));
+  }
+  void num;
 }
