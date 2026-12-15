@@ -31,7 +31,7 @@ export async function render(root, ctx) {
       { key: 'actions', label: 'Aksi', tdClass: 'actions', render: (r) => {
         const wrap = el('<div class="flex gap-8"></div>');
         const edit = el('<button class="btn btn-outline btn-sm">Edit</button>');
-        edit.onclick = () => annDialog(r, table);
+        edit.onclick = () => annDialog(r, table, ctx);
         wrap.appendChild(edit);
         const pub = el(`<button class="btn ${r.is_published ? 'btn-danger-outline' : 'btn-success'} btn-sm">${r.is_published ? 'Tarik' : 'Publikasi'}</button>`);
         pub.onclick = async () => {
@@ -77,10 +77,10 @@ export async function render(root, ctx) {
     emptyTitle: 'Belum ada pengumuman'
   });
   box.appendChild(table.root);
-  root.querySelector('#btn-add').onclick = () => annDialog(null, table);
+  root.querySelector('#btn-add').onclick = () => annDialog(null, table, ctx);
 }
 
-function annDialog(existing, table) {
+function annDialog(existing, table, ctx) {
   const a = existing || {};
   const m = modal({
     title: existing ? 'Edit Pengumuman' : 'Buat Pengumuman',

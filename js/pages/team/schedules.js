@@ -32,7 +32,7 @@ export async function render(root, ctx) {
       { key: 'actions', label: 'Aksi', tdClass: 'actions', render: (r) => {
         const wrap = el('<div class="flex gap-8"></div>');
         const edit = el('<button class="btn btn-outline btn-sm">Edit</button>');
-        edit.onclick = () => scheduleDialog(r, table);
+        edit.onclick = () => scheduleDialog(r, table, ctx);
         wrap.appendChild(edit);
         const toggle = el(`<button class="btn btn-ghost btn-sm">${r.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>`);
         toggle.onclick = async () => {
@@ -64,11 +64,11 @@ export async function render(root, ctx) {
   });
   box.appendChild(table.root);
 
-  root.querySelector('#btn-add').onclick = () => scheduleDialog(null, table);
+  root.querySelector('#btn-add').onclick = () => scheduleDialog(null, table, ctx);
   root.querySelector('#btn-bulk').onclick = () => bulkDialog();
 }
 
-function scheduleDialog(existing, table) {
+function scheduleDialog(existing, table, ctx) {
   const s = existing || {};
   const m = modal({
     title: existing ? 'Edit Jadwal' : 'Tambah Jadwal Umum',

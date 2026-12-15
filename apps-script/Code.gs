@@ -476,3 +476,60 @@ function doGet(e) {
     return err_('Gagal mengambil dokumen: ' + ex.message);
   }
 }
+
+
+/* ======================= DIAGNOSTIK KONFIGURASI ============================ */
+
+/**
+ * DIAGNOSTIK: jalankan manual dari editor Apps Script (pilih fungsi testSetup
+ * lalu klik Run), lihat hasilnya di Execution log (Ctrl+Enter / ikon Log).
+ * Tidak dipakai aplikasi web; hanya membantu memastikan Script Properties,
+ * service key, dan folder Drive sudah benar. Key hanya ditampilkan terpotong.
+ */
+function testSetup() {
+  var out = [];
+  function chk(label, ok, extra) {
+    out.push((ok ? '[ OK   ] ' : '[GAGAL ] ') + label + (extra ? ' - ' + extra : ''));
+  }
+  var p = PropertiesService.getScriptProperties();
+  var names = ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_KEY',
+               'DRIVE_ROOT_FOLDER_ID', 'ALLOWED_MIME', 'MAX_FILE_MB',
+               'DEFAULT_RESET_PASSWORD'];
+  var vals = {};
+  for (var i = 0; i < names.length; i++) {
+    var v = p.getProperty(names[i]);
+    vals[names[i]] = v;
+    var masked = v ? String(v).substring(0, 12) + '\u2026 (' + String(v).length + ' karakter)' : '(KOSONG!)';
+    chk('Property ' + names[i], !!v, masked);
+  }
+  // peringatan format umum
+  for (var j = 0; j < names.length; j++) {
+    var v2 = vals[names[j]];
+    if (v2 && String(v2) !== String(v2).trim()) {
+      out.push('[PERINGATAN] Property ' + names[j] + ' ada spasi di awal/akhir - hapus.');
+    }
+  }
+  var mime = vals.ALLOWED_MIME;
+  if (mime && /[\r\n]/.test(mime)) out.push('[PERINGATAN] ALLOWED_MIME mengandung baris baru - tulis SATU baris.');
+  if (mime && /,\s/.test(mime)) out.push('[PERINGATAN] ALLOWED_MIME ada spasi setelah koma - hapus spasi.');
+
+  // koneksi Supabase (service key)
+  try {
+    var r2 = rest_('GET', '/rest/v1/profiles?select=id&limit=1');
+    chk('Service key valid (REST /profiles)', r2.code === 200, 'HTTP ' + r2.code + ' ' + String(r2.text).substring(0, 120));
+    var r3 = adminApi_('GET', '/admin/users?per_page=1');
+    chk('Service key valid (Auth Admin)', r3.code === 200, 'HTTP ' + r3.code + ' ' + String(r3.text).substring(0, 120));
+  } catch (e) {
+    chk('Koneksi Supabase', false, e.message);
+  }
+  // folder Drive root
+  try {
+    var f = DriveApp.getFolderById(vals.DRIVE_ROOT_FOLDER_ID);
+    chk('Folder Drive root', true, f.getName());
+  } catch (e) {
+    chk('Folder Drive root', false, 'ID salah / tidak berwenang');
+  }
+  var report = '===== DIAGNOSTIK SIREK =====\n' + out.join('\n');
+  Logger.log(report);
+  return report;
+}

@@ -23,7 +23,7 @@ export async function render(root, ctx) {
       { key: 'actions', label: 'Aksi', tdClass: 'actions', render: (r) => {
         const wrap = el('<div class="flex gap-8"></div>');
         const edit = el('<button class="btn btn-outline btn-sm">Edit</button>');
-        edit.onclick = () => formationDialog(r, table);
+        edit.onclick = () => formationDialog(r, table, ctx);
         wrap.appendChild(edit);
         const toggle = el(`<button class="btn ${r.status === 'open' ? 'btn-danger-outline' : 'btn-success'} btn-sm">${r.status === 'open' ? 'Tutup' : 'Buka'}</button>`);
         toggle.onclick = async () => {
@@ -51,10 +51,10 @@ export async function render(root, ctx) {
     emptyDesc: 'Tambahkan formasi tenaga kesehatan yang dibutuhkan.'
   });
   box.appendChild(table.root);
-  root.querySelector('#btn-add').onclick = () => formationDialog(null, table);
+  root.querySelector('#btn-add').onclick = () => formationDialog(null, table, ctx);
 }
 
-function formationDialog(existing, table) {
+function formationDialog(existing, table, ctx) {
   const f = existing || {};
   const m = modal({
     title: existing ? 'Edit Formasi' : 'Tambah Formasi',

@@ -55,10 +55,21 @@ sirek/
    **Pendaftaran tanpa verifikasi email**: Authentication → Sign In / Providers →
    matikan **Confirm email**. Sistem tetap berfungsi meski opsi ini menyala —
    akun baru dikonfirmasi otomatis melalui jembatan Admin API (Apps Script).
-5. Authentication → URL Configuration:
+5. **Pemulihan darurat** (bila muncul error `permission denied for table ...` / kode 42501
+   saat login atau memuat data): jalankan seluruh isi `supabase/repair_grant.sql` di SQL
+   Editor. Script idempotent yang hanya memulihkan hak akses (GRANT) standar Supabase
+   tanpa mengubah data — lihat juga baris "Masalah Umum" di bawah.
+6. Authentication → URL Configuration:
    - **Site URL**: `https://<username>.github.io/<repo>/`
    - **Redirect URLs**: tambahkan URL di atas dan `https://<domain-khusus>` bila pakai custom domain.
-6. Ambil kredensial di **Settings → API**: `Project URL` (SUPABASE_URL) dan `anon public` key (SUPABASE_ANON_KEY).
+7. Ambil kredensial di **Settings → API**: `Project URL` (SUPABASE_URL) dan `anon public` key (SUPABASE_ANON_KEY).
+
+> **Tips verifikasi**: setelah menambah Script Properties, di editor Apps Script pilih
+> fungsi `testSetup` lalu klik **Run** dan buka Execution log — semua baris harus
+> berstatus `[ OK ]` (menguji kelengkapan properties, validitas service key ke REST
+> dan Auth Admin, serta folder Drive root). Key hanya ditampilkan terpotong (masked).
+> Tambahkan/kurangi Script Properties **tidak** memerlukan redeploy; mengganti isi
+> `Code.gs` wajib **New version** di Manage deployments.
 
 ### 2. Google Apps Script (proxy Drive)
 
@@ -187,7 +198,10 @@ dari menu **Manajemen Pengguna**.
 | Gejala | Solusi |
 | --- | --- |
 | "Konfigurasi diperlukan" / mode pratinjau | Isi `js/config.js` lalu muat ulang |
-| Upload gagal "Tipe file tidak diizinkan" | Cek `ALLOWED_MIME` & `MAX_FILE_MB` di Script Properties Apps Script |
+| Login gagal "permission denied for table profiles" (42501) | Jalankan `supabase/repair_grant.sql` di SQL Editor Supabase; tidak perlu deploy ulang frontend |
+| Upload dokumen: "Apps Script belum dikonfigurasi (Script Properties)" | Isi 7 Script Properties di proyek Apps Script yang URL /exec-nya sama dengan `APPS_SCRIPT_URL`; verifikasi dengan `testSetup` |
+| "ctx is not defined" saat menyimpan formasi/jadwal/pengumuman/bank soal | Gunakan file `js/pages/team/` dari paket ini (sudah diperbaiki); hard refresh Ctrl+F5 |
+| Upload gagal "Tipe file tidak diizinkan" | Cek `ALLOWED_MIME` (tulis SATU baris) & `MAX_FILE_MB` di Script Properties Apps Script |
 | Tes CBT "Bank soal kosong" | Tambah soal di menu Bank Soal CBT (min. sesuai jumlah yang diacak) |
 | Tombol Mulai Tes tidak aktif | Buat jadwal tahap CBT yang aktif + pilih bank soal |
 | Email reset tidak terkirim | Cek SMTP bawaan Supabase (Authentication → Email Templates) & rate limit |

@@ -25,7 +25,7 @@ export async function render(root, ctx) {
         qs.onclick = () => questionsDialog(r);
         wrap.appendChild(qs);
         const edit = el('<button class="btn btn-outline btn-sm">Edit</button>');
-        edit.onclick = () => bankDialog(r, table);
+        edit.onclick = () => bankDialog(r, table, ctx);
         wrap.appendChild(edit);
         const toggle = el(`<button class="btn btn-ghost btn-sm">${r.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>`);
         toggle.onclick = async () => {
@@ -58,10 +58,10 @@ export async function render(root, ctx) {
     emptyDesc: 'Buat bank soal lalu jadwalkan pada tahap CBT.'
   });
   box.appendChild(table.root);
-  root.querySelector('#btn-add').onclick = () => bankDialog(null, table);
+  root.querySelector('#btn-add').onclick = () => bankDialog(null, table, ctx);
 }
 
-async function bankDialog(existing, table) {
+async function bankDialog(existing, table, ctx) {
   const formations = await formationOptions();
   const b = existing || {};
   const m = modal({
