@@ -11,8 +11,13 @@ export async function myDocuments() {
 
 /** Upload + simpan metadata (transaksi praktis: Drive dulu, lalu metadata). */
 export async function uploadDocument(file, docType, notes = '') {
+  // applicant_id wajib eksplisit: RLS p_docs_insert menuntut applicant_id = auth.uid()
+  const { data: sess } = await supabase().auth.getSession();
+  const uid = sess?.session?.user?.id;
+  if (!uid) throw new Error('Sesi berakhir. Login ulang.');
   const up = await uploadToDrive(file, docType);
   const rows = await run(supabase().from('applicant_documents').insert({
+    applicant_id: uid,
     doc_type: docType,
     file_name: up.originalName || up.fileName,
     mime_type: up.mimeType,
